@@ -19,7 +19,7 @@
 // `masks` is an array of BigInt (or number) per day: bit k of masks[d] is task k of day d.
 // Use masksFromDone(dayCounts, isDone) to build it from the page's ticked ids.
 
-const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done'];
+const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete'];
 
 export async function loadCore(url = 'planner_core.wasm') {
   const res = await fetch(url, { cache: 'no-store' });
@@ -96,6 +96,30 @@ export class PlannerCore {
   getPace(today, masks) {
     const len = this._slice(masks);
     return Number(this.e.pace_x10(BigInt(today | 0), this.ptr, len));
+  }
+
+  getTodayIndex(ymd) {
+    return Number(this.e.today_index(BigInt(ymd | 0)));
+  }
+
+  getOverdueTasks(today, masks) {
+    const len = this._slice(masks);
+    return Number(this.e.overdue_tasks(BigInt(today | 0), this.ptr, len));
+  }
+
+  getOverdueDays(today, masks) {
+    const len = this._slice(masks);
+    return Number(this.e.overdue_days(BigInt(today | 0), this.ptr, len));
+  }
+
+  getFirstPendingDay(from, masks) {
+    const len = this._slice(masks);
+    return Number(this.e.first_pending_day(BigInt(from | 0), this.ptr, len));
+  }
+
+  isDayComplete(day, masks) {
+    const len = this._slice(masks);
+    return this.e.day_complete(BigInt(day | 0), this.ptr, len) === 1n;
   }
 
   getSubjectTotal(k) {

@@ -614,11 +614,20 @@
     const c = CORE.getDayDone(i, m);
     return { n:n, c:c, frac: CORE.getDayProgress(i, m) / 10000 };
   }
-  function todayDay(){ for (let i = 0; i < days.length; i++) if (days[i].iso === todayISO) return days[i]; return null; }
+  function todayYmd(){ const p = todayISO.split('-'); return (+p[0]) * 10000 + (+p[1]) * 100 + (+p[2]); }
+  function todayDay(){
+    if (!CORE) return null;
+    const i = CORE.getTodayIndex(todayYmd());
+    return (i < days.length && days[i].iso === todayISO) ? days[i] : null;
+  }
   function firstPending(from){
-    const pool = from === 'past' ? days.filter(function(d){ return d.iso < todayISO; }) : days;
-    for (let i = 0; i < pool.length; i++) { const d = pool[i]; if (d.tasks.some(function(t){ return !done.has(t.id); })) return d; }
-    return null;
+    const masks = coreMasks();
+    if (from === 'past') {
+      const i = CORE.getFirstPendingDay(0, masks);
+      return (i < days.length && days[i].iso < todayISO) ? days[i] : null;
+    }
+    const j = CORE.getFirstPendingDay(CORE.getTodayIndex(todayYmd()), masks);
+    return j < days.length ? days[j] : null;
   }
 
   /* ---------- views ---------- */
@@ -798,9 +807,12 @@
 
   function renderToday(){
     const d = todayDay();
-    const pendingPast = days.filter(function(x){ return x.iso < todayISO && x.tasks.some(function(t){ return !done.has(t.id); }); });
-    let pendN = 0;
-    pendingPast.forEach(function(x){ pendN += x.tasks.filter(function(t){ return !done.has(t.id); }).length; });
+    const todayI = CORE.getTodayIndex(todayYmd());
+    const masksNow = coreMasks();
+    const pendN = CORE.getOverdueTasks(todayI, masksNow);
+    const pendDays = CORE.getOverdueDays(todayI, masksNow);
+    const firstI = CORE.getFirstPendingDay(0, masksNow);
+    const firstPendingDay = (firstI < days.length && days[firstI].iso < todayISO) ? days[firstI] : null;
 
     let html = '';
     if (!d) {
@@ -832,9 +844,9 @@
     html += '<div class="today-foot">' +
       '<button class="btn" type="button" data-goto="plan">Open the plan</button>' +
       '<button class="btn" type="button" data-goto="stats">See momentum</button>';
-    if (pendN > 0) {
-      const first = pendingPast[0];
-      html += '<button class="btn primary" type="button" data-jump="' + first.id + '">Catch up — ' + pendN + ' task' + (pendN === 1 ? '' : 's') + ' on ' + pendingPast.length + ' past day' + (pendingPast.length === 1 ? '' : 's') + '</button>';
+    if (pendN > 0 && firstPendingDay) {
+      const first = firstPendingDay;
+      html += '<button class="btn primary" type="button" data-jump="' + first.id + '">Catch up — ' + pendN + ' task' + (pendN === 1 ? '' : 's') + ' on ' + pendDays + ' past day' + (pendDays === 1 ? '' : 's') + '</button>';
     }
     html += '</div>';
 
@@ -974,8 +986,7 @@
     const t = tasks.find(function(x){ return x.id === id; });
     if (!t) return;
     const d = days.find(function(x){ return x.id === t.day; });
-    const s = d ? dayStat(d) : null;
-    const full = !!(s && s.n && s.c === s.n);
+    const full = d ? CORE.isDayComplete(days.indexOf(d), coreMasks()) : false;
     if (on && full) {
       const el = dayEl.get(t.day);
       if (el) { el.art.classList.remove('flash'); void el.art.offsetWidth; el.art.classList.add('flash'); }
