@@ -1,0 +1,36 @@
+name: Phase H - palette hint regression test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          p = 'blood/main.blood'
+          s = open(p, encoding='utf-8').read()
+          old = 'assert (it >> 12) & 3 == 3'
+          new = 'assert (it >> 12) & 7 == 3\n let gram: [u64] = [103, 114, 97, 109, 109, 97, 114]\n let g0: u64 = x_palette_item(gram, empty, 0)\n assert g0 & 3 == 0\n assert (g0 >> 2) & 1023 == 11\n assert (g0 >> 12) & 7 == 4'
+          assert s.count(old) == 1
+          s = s.replace(old, new)
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == 'e3efdb08070cac33f7138778a0e54a98ba0a62fd50ab50bd1bb15f5c1368dcb0', 'main.blood sha'
+          open(p, 'w', encoding='utf-8').write(s)
+          print('patched blood/main.blood')
+
+          PY
+          git rm -q .github/workflows/phaseh.yml
+          git add blood
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase H: assert the filter hint survives palette item packing"
+          git push
