@@ -37,6 +37,33 @@ pub fn dismiss(mut t: Toast) {
     t.task = 999
     t.age = 0
 }
+/// A fresh toast for task `task`: visible, with the state undo restores and whether the day is complete.
+pub fn Toast.show(task: u64, on: bool, day_done: bool) -> Toast {
+    Toast { visible: true, task: task, on: on, day_done: day_done, age: 0 }
+}
+
+/// Pack a Toast into one u64 for the wasm edge:
+/// bit 0 visible, bit 1 on, bit 2 day_done, bits 3..12 task (0..1023), bits 13..32 age ms.
+pub fn toast_pack(t: Toast) -> u64 {
+    let v: u64 = 0
+    if t.visible { v |= 1 }
+    if t.on { v |= 2 }
+    if t.day_done { v |= 4 }
+    v |= (t.task & 1023) << 3
+    v |= (t.age & 1048575) << 13
+    v
+}
+
+pub fn toast_unpack(v: u64) -> Toast {
+    Toast {
+        visible: (v & 1) == 1,
+        task: (v >> 3) & 1023,
+        on: (v & 2) == 2,
+        day_done: (v & 4) == 4,
+        age: (v >> 13) & 1048575,
+    }
+}
+
 test "a tick shows the toast with the state to undo" {
     let c: Core = Core.load()
     Core.set_done(mut c, 28, true)

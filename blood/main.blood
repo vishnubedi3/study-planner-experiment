@@ -216,3 +216,78 @@ test "the plan filters and search exports" {
     assert x_day_shown(0, 0, 1, noq, one) == 0
     assert x_day_shown(0, 0, 0, noq, empty) == 3
 }
+
+/// Show a toast for task `task` ticked to `on`, `day_done` when that finished the day. Returns the packed toast.
+@export("toast_show") pub fn x_toast_show(task: u64, on: u64, day_done: u64) -> u64 {
+    toast_pack(Toast.show(task, on == 1, day_done == 1))
+}
+
+/// Advance the toast timer by `ms`; it hides itself at TOAST_MS.
+@export("toast_age") pub fn x_toast_age(packed: u64, ms: u64) -> u64 {
+    let t: Toast = toast_unpack(packed)
+    age_toast(mut t, ms)
+    toast_pack(t)
+}
+
+@export("toast_dismiss") pub fn x_toast_dismiss(packed: u64) -> u64 {
+    let t: Toast = toast_unpack(packed)
+    dismiss(mut t)
+    toast_pack(t)
+}
+
+/// The task index + 1 that undo would restore, or 0 when undo is not available.
+@export("toast_undo_task") pub fn x_toast_undo_task(packed: u64) -> u64 {
+    let t: Toast = toast_unpack(packed)
+    let id: u64 = undo_task(t)
+    let out: u64 = 0
+    if id != 999 { out = id + 1 }
+    out
+}
+
+/// 1 when undo would tick the task back on, 0 when it would untick it.
+@export("toast_undo_to") pub fn x_toast_undo_to(packed: u64) -> u64 {
+    let t: Toast = toast_unpack(packed)
+    let out: u64 = 0
+    if undo_to(t) { out = 1 }
+    out
+}
+
+@export("toast_visible") pub fn x_toast_visible(packed: u64) -> u64 {
+    let t: Toast = toast_unpack(packed)
+    let out: u64 = 0
+    if t.visible { out = 1 }
+    out
+}
+
+@export("toast_task") pub fn x_toast_task(packed: u64) -> u64 {
+    toast_unpack(packed).task
+}
+
+@export("toast_day_done") pub fn x_toast_day_done(packed: u64) -> u64 {
+    let t: Toast = toast_unpack(packed)
+    let out: u64 = 0
+    if t.day_done { out = 1 }
+    out
+}
+
+test "the toast exports: show, age, dismiss and undo eligibility" {
+    let p: u64 = x_toast_show(28, 1, 0)
+    assert x_toast_visible(p) == 1
+    assert x_toast_task(p) == 28
+    assert x_toast_day_done(p) == 0
+    assert x_toast_undo_task(p) == 29
+    assert x_toast_undo_to(p) == 0
+    let aged: u64 = x_toast_age(p, 6000)
+    assert x_toast_visible(aged) == 1
+    let gone: u64 = x_toast_age(aged, 1000)
+    assert x_toast_visible(gone) == 0
+    assert x_toast_undo_task(gone) == 0
+    let done: u64 = x_toast_dismiss(p)
+    assert x_toast_visible(done) == 0
+    assert x_toast_undo_task(done) == 0
+    let untick: u64 = x_toast_show(28, 0, 0)
+    assert x_toast_undo_to(untick) == 1
+    let full: u64 = x_toast_show(0, 1, 1)
+    assert x_toast_day_done(full) == 1
+    assert x_toast_undo_task(x_toast_dismiss(full)) == 0
+}
