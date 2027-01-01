@@ -291,3 +291,41 @@ test "the toast exports: show, age, dismiss and undo eligibility" {
     assert x_toast_day_done(full) == 1
     assert x_toast_undo_task(x_toast_dismiss(full)) == 0
 }
+
+/// The view index a route (hash text as character codes) names; unknown routes are Today (0).
+@export("route_resolve") pub fn x_route_resolve(rcodes: [u64]) -> u64 {
+    view_index(route_view(rcodes))
+}
+
+/// 1 when the route names Today, Plan or Stats; 0 for an empty or unknown route.
+@export("route_valid") pub fn x_route_valid(rcodes: [u64]) -> u64 {
+    route_named(rcodes)
+}
+
+/// The default view index — Today.
+@export("route_default") pub fn x_route_default() -> u64 {
+    view_index(.Today)
+}
+
+test "the routing exports: resolve, validate and default" {
+    let none: [u64] = []
+    assert x_route_resolve(none) == 0
+    assert x_route_valid(none) == 0
+    assert x_route_default() == 0
+    let plan: [u64] = [112, 108, 97, 110]
+    let stats: [u64] = [115, 116, 97, 116, 115]
+    let today: [u64] = [116, 111, 100, 97, 121]
+    let junk: [u64] = [110, 111, 110, 115, 101, 110, 115, 101]
+    let upper: [u64] = [80, 76, 65, 78]
+    assert x_route_resolve(plan) == 1
+    assert x_route_valid(plan) == 1
+    assert x_route_resolve(stats) == 2
+    assert x_route_valid(stats) == 1
+    assert x_route_resolve(today) == 0
+    assert x_route_valid(today) == 1
+    assert x_route_resolve(upper) == 1
+    assert x_route_resolve(junk) == 0
+    assert x_route_valid(junk) == 0
+    assert x_route_resolve(plan) == x_route_resolve(plan)
+    assert x_route_resolve(stats) == 2
+}

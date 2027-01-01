@@ -65,6 +65,48 @@ pub fn move_sel(mut s: AppState, len: u64, forward: bool) {
     if forward { s.sel = next_sel(s.sel, len) }
     else { s.sel = prev_sel(s.sel, len) }
 }
+/// Lower-cased, space-free character codes for a route coming from the browser.
+fn route_codes(qc: [u64]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for c in qc {
+        let x: u64 = c
+        if x >= 65 && x <= 90 { x += 32 }
+        if x != 32 { out.push(x) }
+    }
+    out
+}
+
+/// Does the route text name this view exactly?
+fn route_is(qc: Vec<u64>, name: str) -> bool {
+    let w: Vec<u64> = codes(name)
+    let ok: bool = qc.len() == w.len()
+    if ok {
+        for i in 0 .. w.len() {
+            if qc[i] != w[i] { ok = false }
+        }
+    }
+    ok
+}
+
+/// The view a route names; anything else is Today (the default view).
+pub fn route_view(qc: [u64]) -> View {
+    let r: Vec<u64> = route_codes(qc)
+    let v: View = .Today
+    if route_is(r, "plan") { v = .Plan }
+    if route_is(r, "stats") { v = .Stats }
+    v
+}
+
+/// 1 when the route names a real view, 0 for an empty or unknown route.
+pub fn route_named(qc: [u64]) -> u64 {
+    let r: Vec<u64> = route_codes(qc)
+    let out: u64 = 0
+    if route_is(r, "today") { out = 1 }
+    if route_is(r, "plan") { out = 1 }
+    if route_is(r, "stats") { out = 1 }
+    out
+}
+
 test "a hash picks the view, anything unknown is Today" {
     assert view_from_hash("") == .Today
     assert view_from_hash("#plan") == .Plan
