@@ -1,0 +1,48 @@
+name: Phase G - widen the packed palette hint
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          p = 'blood/palette.blood'
+          s = open(p, encoding='utf-8').read()
+          a = '    v |= (it.hint.to_u64() & 3) << 12'
+          b = '    v |= (it.hint.to_u64() & 7) << 12'
+          assert s.count(a) == 1
+          s = s.replace(a, b)
+          c = '/// Pack an Item for the wasm edge: kind (bits 0..1), ref (bits 2..11), hint (bits 12..13).'
+          d = '/// Pack an Item for the wasm edge: kind (bits 0..1), ref (bits 2..11), hint (bits 12..14).'
+          assert s.count(c) == 1
+          s = s.replace(c, d)
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == 'e0576fcb12fce2e851a5fcc71a129f66f7dc33e1e08bb240ae391c5b32ed70d9', 'palette.blood sha'
+          open(p, 'w', encoding='utf-8').write(s)
+          q = 'blood/main.blood'
+          t = open(q, encoding='utf-8').read()
+          old = '    assert (it >> 12) & 3 == 3\n'
+          new = '    assert (it >> 12) & 7 == 3\n    let gram: [u64] = [103, 114, 97, 109, 109, 97, 114]\n    let g0: u64 = x_palette_item(gram, empty, 0)\n    assert g0 & 3 == 0\n    assert (g0 >> 2) & 1023 == 11\n    assert (g0 >> 12) & 7 == 4\n'
+          assert t.count(old) == 1
+          t = t.replace(old, new)
+          assert hashlib.sha256(t.encode('utf-8')).hexdigest() == '3769611c198c9f97a81d22808bacc9c97885bac605faf458cd5c299299dae291', 'main.blood sha'
+          open(q, 'w', encoding='utf-8').write(t)
+          print('patched palette.blood and main.blood')
+
+          PY
+          git rm -q .github/workflows/phaseg3.yml
+          git add blood
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase G: pack the palette hint in three bits so the filter hint survives"
+          git push
