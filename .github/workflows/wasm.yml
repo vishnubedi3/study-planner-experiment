@@ -20,9 +20,10 @@ jobs:
       - name: Install Blood 0.0.28
         run: |
           set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/main/install.sh -o /tmp/install-blood.sh
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh -o /tmp/install-blood.sh
           sh /tmp/install-blood.sh --version 0.0.28
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          "$HOME/.blood/bin/blood" --version
 
       - name: Test the package on the VM engine
         run: |
@@ -35,7 +36,10 @@ jobs:
           set -euo pipefail
           cd blood
           blood build --target wasm32-unknown-unknown -o ../planner_core.wasm
-          ls -la ../planner_core.wasm
+          cd ..
+          test -s planner_core.wasm
+          ls -la planner_core.wasm
+          file planner_core.wasm || true
 
       - name: Commit the wasm
         run: |
