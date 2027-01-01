@@ -1,0 +1,47 @@
+name: Phase B fix - loading and error cards use todayBody
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          p = 'study-planner.html'
+          s = open(p, encoding='utf-8').read()
+          R = [
+          ("""    views.today.innerHTML = '<div class="today-card"><div><p class="kicker">Blood core</p><h1 class="today-date">Loading the planner…</h1></div></div>';""", """    todayBody.innerHTML = '<div class="today-card"><div><p class="kicker">Blood core</p><h1 class="today-date">Loading the planner…</h1></div></div>';"""),
+          ("""        views.today.innerHTML = '';
+                  const card = document.createElement('div');
+                  card.className = 'today-card';
+                  card.setAttribute('role', 'alert');
+                  card.innerHTML = '<div><p class="kicker">Blood core</p><h1 class="today-date">Could not load the planner core</h1>' +
+                    '<p class="today-sub">planner_core.wasm did not load. Your ticks are safe — reload the page to try again.</p></div>';
+                  views.today.appendChild(card);""", """        todayBody.innerHTML = '<div class="today-card" role="alert"><div><p class="kicker">Blood core</p><h1 class="today-date">Could not load the planner core</h1>' +
+                    '<p class="today-sub">planner_core.wasm did not load. Your ticks are safe — reload the page to try again.</p></div></div>';"""),
+          ]
+          for old, new in R:
+              assert s.count(old) == 1, ('patch target missing', old[:40])
+              s = s.replace(old, new)
+          h = hashlib.sha256(s.encode('utf-8')).hexdigest()
+          assert h == 'c890371af39cfd23125525b6763f16563c97289812372961efe43f9dd460854d', 'sha mismatch: ' + h
+          open(p, 'w', encoding='utf-8').write(s)
+          print('patched', len(s), h)
+
+          PY
+          git rm -q .github/workflows/phaseb2.yml
+          git add study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Fix: loading and error cards write into todayBody, not the whole Today panel"
+          git push
