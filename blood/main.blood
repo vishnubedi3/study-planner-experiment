@@ -1,0 +1,19 @@
+namespace planner
+
+/// Build entry. Warms the plan model and reports its shape so a run on the
+/// VM engine or a wasm start proves the core is wired, not just compiled.
+pub fn main() {
+    let c: Core = Core.load()
+    let total: u64 = c.tasks.len()
+    let done: u64 = Core.done_total(c)
+    let left: u64 = Core.study_days_left(c, 0)
+    assert total == 125
+    assert left == 41
+    assert done <= total
+}
+
+test "the entry warms a real plan" {
+    let c: Core = Core.load()
+    assert c.tasks.len() == 125
+    assert Core.study_days_left(c, 0) == 41
+}
