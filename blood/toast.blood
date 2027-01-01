@@ -1,0 +1,80 @@
+namespace planner
+pub const TOAST_MS: u64 = 7000
+pub struct Toast { visible: bool, task: u64, on: bool, day_done: bool, age: u64 }
+pub fn Toast.none() -> Toast {
+    Toast { visible: false, task: 999, on: false, day_done: false, age: 0 }
+}
+pub fn note_tick(c: Core, id: u64, on: bool) -> Toast {
+    let t: Toast = Toast.none()
+    if id < c.tasks.len() {
+        let d: u64 = c.tasks[id].day
+        t.visible = true
+        t.task = id
+        t.on = on
+        t.age = 0
+        if c.day_done(d) == c.day_tasks(d) { t.day_done = true }
+    }
+    t
+}
+pub fn age_toast(mut t: Toast, ms: u64) {
+    if t.visible {
+        t.age += ms
+        if t.age >= TOAST_MS {
+            t.visible = false
+            t.task = 999
+            t.age = 0
+        }
+    }
+}
+pub fn undo_task(t: Toast) -> u64 {
+    let id: u64 = 999
+    if t.visible { id = t.task }
+    id
+}
+pub fn undo_to(t: Toast) -> bool { !t.on }
+pub fn dismiss(mut t: Toast) {
+    t.visible = false
+    t.task = 999
+    t.age = 0
+}
+test "a tick shows the toast with the state to undo" {
+    let c: Core = Core.load()
+    Core.set_done(mut c, 28, true)
+    let t: Toast = note_tick(c, 28, true)
+    assert t.visible
+    assert t.task == 28
+    assert t.on
+    assert undo_task(t) == 28
+    assert undo_to(t) == false
+    assert !t.day_done
+}
+test "the last task of the day marks it complete" {
+    let c: Core = Core.load()
+    for i in 28 .. 32 { Core.set_done(mut c, i, true) }
+    Core.set_done(mut c, 32, true)
+    let t: Toast = note_tick(c, 32, true)
+    assert t.day_done
+    Core.set_done(mut c, 28, false)
+    let u: Toast = note_tick(c, 28, false)
+    assert !u.day_done
+    assert u.on == false
+    assert undo_to(u) == true
+}
+test "the toast times out after seven seconds" {
+    let c: Core = Core.load()
+    let t: Toast = note_tick(c, 0, true)
+    age_toast(mut t, 3000)
+    assert t.visible
+    assert t.age == 3000
+    age_toast(mut t, 4000)
+    assert !t.visible
+    assert undo_task(t) == 999
+}
+test "dismiss hides it at once" {
+    let c: Core = Core.load()
+    let t: Toast = note_tick(c, 0, true)
+    dismiss(mut t)
+    assert !t.visible
+    assert t.task == 999
+    assert undo_task(t) == 999
+}

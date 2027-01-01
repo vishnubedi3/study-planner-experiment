@@ -1,0 +1,109 @@
+namespace planner
+pub struct Item { kind: u8, ref: u64, hint: u8 }
+pub fn action_count() -> u64 { 13 }
+pub fn action_label(i: u64) -> str {
+    match i {
+        0 => "Go to Today",
+        1 => "Go to Plan",
+        2 => "Go to Stats",
+        3 => "Jump to today in the plan",
+        4 => "Open the next pending task",
+        5 => "Toggle light / dark theme",
+        6 => "Clear filters",
+        7 => "Show all subjects",
+        8 => "Show only English",
+        9 => "Show only SST",
+        10 => "Show only ICT",
+        11 => "Show only Grammar",
+        _ => "Show only Science",
+    }
+}
+pub fn action_hint(i: u64) -> u8 {
+    if i <= 2 { 2 } else if i <= 6 { 3 } else { 4 }
+}
+pub fn action_hits(q: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0 .. action_count() {
+        if matches(action_label(i), q) { out.push(i) }
+    }
+    out
+}
+pub fn palette(c: Core, q: str) -> Vec<Item> {
+    let out: Vec<Item> = []
+    for i in action_hits(q) {
+        out.push(Item { kind: 0, ref: i, hint: action_hint(i) })
+    }
+    let hits: Vec<u64> = search(c, q)
+    let n: u64 = 0
+    for id in hits {
+        if n < 40 {
+            let hint: u8 = 0
+            if c.done[id] == 1 { hint = 1 }
+            out.push(Item { kind: 1, ref: id, hint: hint })
+            n += 1
+        }
+    }
+    out
+}
+pub fn palette_tasks(items: Vec<Item>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for it in items {
+        if it.kind == 1 { out.push(it.ref) }
+    }
+    out
+}
+pub fn next_sel(sel: u64, len: u64) -> u64 {
+    let v: u64 = 0
+    if len > 0 {
+        v = sel + 1
+        if v >= len { v = 0 }
+    }
+    v
+}
+pub fn prev_sel(sel: u64, len: u64) -> u64 {
+    let v: u64 = 0
+    if len > 0 {
+        v = sel
+        if sel == 0 { v = len - 1 } else { v = sel - 1 }
+    }
+    v
+}
+test "an empty query lists every action then up to 40 tasks" {
+    let c: Core = Core.load()
+    let items: Vec<Item> = palette(c, "")
+    assert items.len() == 53
+    assert items[0].kind == 0
+    assert items[0].ref == 0
+    assert items[13].kind == 1
+    assert items[13].hint == 0
+    assert palette_tasks(items).len() == 40
+}
+test "actions filter by label" {
+    let c: Core = Core.load()
+    assert action_hits("theme").len() == 1
+    assert action_hits("theme")[0] == 5
+    let items: Vec<Item> = palette(c, "grammar")
+    assert items[0].kind == 0
+    assert items[0].ref == 11
+    assert items[0].hint == 4
+    assert items.len() > 1
+}
+test "a ticked task shows the untick hint and sorts last" {
+    let c: Core = Core.load()
+    let before: Vec<Item> = palette(c, "science ch 1")
+    assert before.len() == 2
+    assert before[0].ref == 32
+    assert before[0].hint == 0
+    Core.set_done(mut c, 32, true)
+    let after: Vec<Item> = palette(c, "science ch 1")
+    assert after[1].ref == 32
+    assert after[1].hint == 1
+}
+test "selection wraps both ways" {
+    assert next_sel(0, 3) == 1
+    assert next_sel(2, 3) == 0
+    assert prev_sel(0, 3) == 2
+    assert prev_sel(2, 3) == 1
+    assert next_sel(0, 0) == 0
+    assert prev_sel(0, 0) == 0
+}

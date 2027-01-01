@@ -1,0 +1,5 @@
+Package {
+    name: "planner_core"
+    version: "0.1.0"
+    entry: "planner.core"
+}

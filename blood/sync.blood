@@ -1,0 +1,92 @@
+namespace planner
+pub struct Edit { id: u64, on: bool }
+pub struct Sync { cloud: u64, local: u64, ready: bool, want_push: bool, pending: Vec<Edit> }
+pub fn Sync.new(local: u64) -> Sync {
+    Sync { cloud: 0, local: local, ready: false, want_push: false, pending: [] }
+}
+pub fn next_stamp(s: Sync, now: u64) -> u64 {
+    let v: u64 = now
+    if s.cloud + 1 > v { v = s.cloud + 1 }
+    if s.local + 1 > v { v = s.local + 1 }
+    v
+}
+pub fn note_save(mut s: Sync, now: u64) -> u64 {
+    s.local = next_stamp(s, now)
+    s.want_push = true
+    s.local
+}
+pub fn note_edit(mut s: Sync, id: u64, on: bool) {
+    if !s.ready { s.pending.push(Edit { id: id, on: on }) }
+}
+pub fn pull_decision(s: Sync, has_row: bool, remote: u64) -> u8 {
+    let d: u8 = 3
+    if !has_row { d = 0 }
+    else if remote > s.local { d = 1 }
+    else if s.local > remote { d = 2 }
+    d
+}
+pub fn take_remote(mut s: Sync, remote: u64) {
+    s.ready = true
+    s.cloud = remote
+    s.local = remote
+}
+pub fn take_empty(mut s: Sync, now: u64) {
+    s.ready = true
+    s.local = next_stamp(s, now)
+    s.want_push = true
+}
+pub fn replay(s: Sync, mut c: Core) -> u64 {
+    let n: u64 = 0
+    for e in s.pending {
+        Core.set_done(mut c, e.id, e.on)
+        n += 1
+    }
+    n
+}
+pub fn clear_pending(mut s: Sync) { s.pending = [] }
+test "a save stamps monotonically and owes a push" {
+    let s: Sync = Sync.new(0)
+    assert !s.ready
+    assert !s.want_push
+    let a: u64 = note_save(mut s, 1000)
+    assert a == 1000
+    assert s.want_push
+    let b: u64 = note_save(mut s, 900)
+    assert b == 1001
+}
+test "ticks before the first read are kept for replay" {
+    let s: Sync = Sync.new(0)
+    note_edit(mut s, 5, true)
+    note_edit(mut s, 6, true)
+    assert s.pending.len() == 2
+    let c: Core = Core.load()
+    let n: u64 = replay(s, mut c)
+    assert n == 2
+    assert c.done[5] == 1
+    assert c.done[6] == 1
+    clear_pending(mut s)
+    assert s.pending.len() == 0
+    take_remote(mut s, 50)
+    note_edit(mut s, 7, true)
+    assert s.pending.len() == 0
+}
+test "the pull decision follows the stamps" {
+    let s: Sync = Sync.new(100)
+    assert pull_decision(s, false, 0) == 0
+    assert pull_decision(s, true, 200) == 1
+    assert pull_decision(s, true, 50) == 2
+    assert pull_decision(s, true, 100) == 3
+}
+test "taking a remote row or an empty one settles the sync" {
+    let s: Sync = Sync.new(100)
+    take_remote(mut s, 500)
+    assert s.ready
+    assert s.cloud == 500
+    assert s.local == 500
+    assert !s.want_push
+    let t: Sync = Sync.new(0)
+    take_empty(mut t, 40)
+    assert t.ready
+    assert t.local == 40
+    assert t.want_push
+}

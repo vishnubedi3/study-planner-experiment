@@ -1,0 +1,159 @@
+namespace planner
+@derive(Copy, Eq)
+pub enum Subj { English, Sst, Ict, Grammar, Science, Review }
+pub struct Task { id: u64, day: u64, subj: Subj, text: str }
+pub struct Day { iso: str, label: str, first: u64, count: u64, week: u64 }
+pub struct Core {
+    tasks: Vec<Task>
+    days: Vec<Day>
+    done: Vec<u64>
+}
+pub fn Core.load() -> Core {
+    let ts: Vec<Task> = seed_tasks()
+    let ds: Vec<Day> = seed_days()
+    let flags: Vec<u64> = []
+    for t in ts { flags.push(0) }
+    Core { tasks: ts, days: ds, done: flags }
+}
+pub fn Core.total(c: Core) -> u64 { c.tasks.len() }
+pub fn Core.day_count(c: Core) -> u64 { c.days.len() }
+pub fn Core.set_done(mut c: Core, id: u64, on: bool) {
+    if id < c.done.len() {
+        if on { c.done[id] = 1 } else { c.done[id] = 0 }
+    }
+}
+pub fn Core.is_done(c: Core, id: u64) -> bool {
+    let v: u64 = 0
+    if id < c.done.len() { v = c.done[id] }
+    v == 1
+}
+pub fn Core.done_total(c: Core) -> u64 {
+    let n: u64 = 0
+    for f in c.done { n += f }
+    n
+}
+pub fn Core.day_done(c: Core, d: u64) -> u64 {
+    let n: u64 = 0
+    if d < c.days.len() {
+        let day = c.days[d]
+        for i in day.first .. day.first + day.count { n += c.done[i] }
+    }
+    n
+}
+pub fn Core.day_tasks(c: Core, d: u64) -> u64 {
+    let n: u64 = 0
+    if d < c.days.len() { n = c.days[d].count }
+    n
+}
+pub fn Core.day_bp(c: Core, d: u64) -> u64 {
+    let total: u64 = c.day_tasks(d)
+    if total == 0 { 0 } else { c.day_done(d) * 10000 / total }
+}
+pub fn Core.day_mask(c: Core, d: u64) -> u64 {
+    let m: u64 = 0
+    if d < c.days.len() {
+        let day = c.days[d]
+        for i in 0 .. day.count {
+            if c.done[day.first + i] == 1 { m |= 1 << i }
+        }
+    }
+    m
+}
+pub fn Core.streak(c: Core, today: u64) -> u64 {
+    let streak: u64 = 0
+    let open: u64 = 0
+    loop (i: u64 = c.days.len()) {
+        if i == 0 { break }
+        let k: u64 = i - 1
+        if k > today { continue(k) }
+        let n: u64 = c.day_tasks(k)
+        if n == 0 { continue(k) }
+        if c.day_done(k) == n { streak += 1; continue(k) }
+        if streak == 0 && open == 0 { open = 1; continue(k) }
+        break
+    }
+    streak
+}
+pub fn Core.due_before(c: Core, today: u64) -> u64 {
+    let due: u64 = 0
+    for i in 0 .. c.days.len() {
+        if i < today { due += c.day_tasks(i) }
+    }
+    due
+}
+pub fn Core.study_days_left(c: Core, today: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0 .. c.days.len() {
+        if i >= today && c.day_tasks(i) > 0 { n += 1 }
+    }
+    n
+}
+pub fn Core.pace_x10(c: Core, today: u64) -> u64 {
+    let left: u64 = c.study_days_left(today)
+    if left == 0 { 0 } else { (c.total() - c.done_total()) * 10 / left }
+}
+pub fn Core.subj_total(c: Core, s: Subj) -> u64 {
+    let n: u64 = 0
+    for t in c.tasks { if t.subj == s { n += 1 } }
+    n
+}
+pub fn Core.subj_done(c: Core, s: Subj) -> u64 {
+    let n: u64 = 0
+    for t in c.tasks {
+        if t.subj == s && c.done[t.id] == 1 { n += 1 }
+    }
+    n
+}
+test "loads the 44-day, 125-task plan" {
+    let c: Core = Core.load()
+    assert c.day_count() == 44
+    assert c.total() == 125
+    assert c.done_total() == 0
+}
+test "ticking a task moves the day, total and subject counts" {
+    let c: Core = Core.load()
+    let d: u64 = 12          // Fri 1 Jan: tasks 28..32
+    assert c.day_tasks(d) == 5
+    Core.set_done(mut c, c.days[d].first, true)
+    assert c.is_done(c.days[d].first)
+    assert c.day_done(d) == 1
+    assert c.day_bp(d) == 2000
+    assert c.day_mask(d) == 1
+    assert c.done_total() == 1
+    Core.set_done(mut c, c.days[d].first, false)
+    assert c.done_total() == 0
+}
+test "streak counts finished days, skips rest days" {
+    let c: Core = Core.load()
+    for i in 0 .. 3 { Core.set_done(mut c, i, true) }
+    assert c.streak(0) == 1
+    assert c.streak(1) == 1
+    assert c.streak(2) == 0
+    Core.set_done(mut c, 3, true)
+    Core.set_done(mut c, 4, true)
+    assert c.streak(1) == 2
+    assert c.streak(2) == 2
+}
+test "due before today" {
+    let c: Core = Core.load()
+    assert c.due_before(0) == 0
+    assert c.due_before(1) == 3
+    for i in 0 .. 3 { Core.set_done(mut c, i, true) }
+    assert c.done_total() == c.due_before(1)
+    Core.set_done(mut c, 3, true)
+    assert c.done_total() > c.due_before(1)
+}
+test "pace and days left" {
+    let c: Core = Core.load()
+    assert c.study_days_left(0) == 41
+    assert c.study_days_left(12) == 29
+    assert c.pace_x10(0) == 30
+    for i in 0 .. 5 { Core.set_done(mut c, i, true) }
+    assert c.pace_x10(0) == 29
+}
+test "subject totals add up to the plan" {
+    let c: Core = Core.load()
+    let sum: u64 = c.subj_total(.English) + c.subj_total(.Sst) + c.subj_total(.Ict) + c.subj_total(.Grammar) + c.subj_total(.Science) + c.subj_total(.Review)
+    assert sum == 125
+    assert c.subj_total(.Grammar) == 14
+}

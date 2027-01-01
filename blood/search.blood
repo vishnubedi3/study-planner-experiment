@@ -1,0 +1,114 @@
+namespace planner
+fn codes(s: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let b: Vec<u8> = std.bytes.of_str(s)
+    for x in b {
+        let c: u64 = x.to_u64()
+        if c >= 65 && c <= 90 { c += 32 }
+        out.push(c)
+    }
+    out
+}
+fn is_word(c: u64) -> bool {
+    if c >= 48 && c <= 57 { true }
+    else if c >= 97 && c <= 122 { true }
+    else { false }
+}
+fn phrase(q: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let qs: Vec<u64> = codes(q)
+    let pending: bool = false
+    for c in qs {
+        if c == 32 {
+            if out.len() > 0 { pending = true }
+        } else {
+            if pending { out.push(32); pending = false }
+            out.push(c)
+        }
+    }
+    out
+}
+fn phrase_at(hay: Vec<u64>, i: u64, ph: Vec<u64>) -> bool {
+    let ok: bool = true
+    let j: u64 = i
+    for k in 0 .. ph.len() {
+        if ok {
+            if ph[k] == 32 {
+                let sp: bool = false
+                loop (x: u64 = 0) {
+                    if x > hay.len() { break }
+                    let more: bool = false
+                    if j < hay.len() {
+                        if hay[j] == 32 { more = true }
+                    }
+                    if more { j += 1; sp = true; continue(x + 1) }
+                    break
+                }
+                if !sp { ok = false }
+            } else {
+                let hit: bool = false
+                if j < hay.len() {
+                    if hay[j] == ph[k] { hit = true }
+                }
+                if hit { j += 1 } else { ok = false }
+            }
+        }
+    }
+    ok
+}
+pub fn matches(hay: str, q: str) -> bool {
+    let h: Vec<u64> = codes(hay)
+    let ph: Vec<u64> = phrase(q)
+    let hit: bool = false
+    if ph.len() == 0 { hit = true }
+    if ph.len() > 0 {
+        for i in 0 .. h.len() {
+            if !hit {
+                let bnd: bool = true
+                if i > 0 {
+                    if is_word(h[i - 1]) { bnd = false }
+                }
+                if bnd {
+                    if phrase_at(h, i, ph) { hit = true }
+                }
+            }
+        }
+    }
+    hit
+}
+pub fn search(c: Core, q: str) -> Vec<u64> {
+    let hit: Vec<u64> = []
+    let miss: Vec<u64> = []
+    for t in c.tasks {
+        let day = c.days[t.day]
+        if matches("${t.text} ${day.label}", q) {
+            if c.done[t.id] == 1 { miss.push(t.id) } else { hit.push(t.id) }
+        }
+    }
+    for id in miss { hit.push(id) }
+    hit
+}
+test "matches is case-insensitive and word-anchored" {
+    assert matches("Science Ch 1: Measurement", "science ch 1")
+    assert matches("Science Ch 10: Biotechnology", "science ch 1")
+    assert !matches("Science Ch 2: Matter", "science ch 1")
+    assert matches("Science Ch 10: Biotechnology", "science ch 10")
+    assert matches("Grammar practice", "gram")
+    assert !matches("Grammar practice", "zzzz")
+    assert matches("anything at all", "")
+}
+test "search returns undone matches first" {
+    let c: Core = Core.load()
+    let hits: Vec<u64> = search(c, "science ch 1")
+    assert hits.len() == 2
+    assert hits[0] == 32
+    Core.set_done(mut c, 32, true)
+    let hits2: Vec<u64> = search(c, "science ch 1")
+    assert hits2.len() == 2
+    assert hits2[1] == 32
+}
+test "search by date label" {
+    let c: Core = Core.load()
+    assert search(c, "1 jan").len() == 5
+    assert search(c, "11 jan").len() == 2
+}

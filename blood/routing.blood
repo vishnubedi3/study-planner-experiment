@@ -1,0 +1,119 @@
+namespace planner
+@derive(Copy, Eq)
+pub enum View { Today, Plan, Stats }
+pub fn view_name(v: View) -> str {
+    match v {
+        .Today => "today",
+        .Plan => "plan",
+        .Stats => "stats",
+    }
+}
+pub fn view_index(v: View) -> u64 {
+    match v {
+        .Today => 0,
+        .Plan => 1,
+        .Stats => 2,
+    }
+}
+pub fn view_at(i: u64) -> View {
+    match i {
+        1 => .Plan,
+        2 => .Stats,
+        _ => .Today,
+    }
+}
+pub fn view_from_hash(h: str) -> View {
+    let v: View = .Today
+    if matches(h, "stats") { v = .Stats }
+    if matches(h, "plan") { v = .Plan }
+    v
+}
+pub struct AppState {
+    view: View
+    subj: u8
+    hide_done: bool
+    query: str
+    palette_open: bool
+    sel: u64
+}
+pub fn AppState.start(hash: str) -> AppState {
+    AppState { view: view_from_hash(hash), subj: 0, hide_done: false, query: "", palette_open: false, sel: 0 }
+}
+pub fn AppState.hash(s: AppState) -> str { view_name(s.view) }
+pub fn AppState.selection(s: AppState) -> Sel {
+    Sel { subj: s.subj, hide_done: s.hide_done }
+}
+pub fn set_view(mut s: AppState, v: View) { s.view = v }
+pub fn set_subject(mut s: AppState, k: u8) { s.subj = k }
+pub fn set_hide_done(mut s: AppState, on: bool) { s.hide_done = on }
+pub fn set_query(mut s: AppState, move q: str) {
+    s.query = q
+    s.sel = 0
+}
+pub fn clear_filters(mut s: AppState) {
+    s.subj = 0
+    s.hide_done = false
+    s.query = ""
+    s.sel = 0
+}
+pub fn open_palette(mut s: AppState) {
+    s.palette_open = true
+    s.sel = 0
+}
+pub fn close_palette(mut s: AppState) { s.palette_open = false }
+pub fn move_sel(mut s: AppState, len: u64, forward: bool) {
+    if forward { s.sel = next_sel(s.sel, len) }
+    else { s.sel = prev_sel(s.sel, len) }
+}
+test "a hash picks the view, anything unknown is Today" {
+    assert view_from_hash("") == .Today
+    assert view_from_hash("#plan") == .Plan
+    assert view_from_hash("plan") == .Plan
+    assert view_from_hash("#stats") == .Stats
+    assert view_from_hash("#nonsense") == .Today
+    assert view_name(.Stats) == "stats"
+    assert view_index(.Plan) == 1
+    assert view_at(2) == .Stats
+    assert view_at(9) == .Today
+}
+test "the shell starts on Today with no filters" {
+    let s: AppState = AppState.start("#stats")
+    assert s.view == .Stats
+    assert s.subj == 0
+    assert !s.hide_done
+    assert s.query == ""
+    assert !s.palette_open
+    assert s.sel == 0
+    assert s.hash() == "stats"
+}
+test "switching views and filters updates the state" {
+    let s: AppState = AppState.start("")
+    set_view(mut s, .Plan)
+    assert s.hash() == "plan"
+    set_subject(mut s, 4)
+    set_hide_done(mut s, true)
+    set_query(mut s, "grammar")
+    let sel: Sel = s.selection()
+    assert sel.subj == 4
+    assert sel.hide_done
+    assert sel.active()
+    clear_filters(mut s)
+    assert s.subj == 0
+    assert !s.hide_done
+    assert s.query == ""
+    assert !s.selection().active()
+}
+test "palette opens, moves and closes" {
+    let s: AppState = AppState.start("")
+    open_palette(mut s)
+    assert s.palette_open
+    move_sel(mut s, 3, true)
+    assert s.sel == 1
+    move_sel(mut s, 3, true)
+    move_sel(mut s, 3, true)
+    assert s.sel == 0
+    move_sel(mut s, 3, false)
+    assert s.sel == 2
+    close_palette(mut s)
+    assert !s.palette_open
+}

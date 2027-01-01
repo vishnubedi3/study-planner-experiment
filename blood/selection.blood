@@ -1,0 +1,143 @@
+namespace planner
+pub struct Sel { subj: u8, hide_done: bool }
+fn subj_code(s: Subj) -> u8 {
+    match s {
+        .English => 1,
+        .Sst => 2,
+        .Ict => 3,
+        .Grammar => 4,
+        .Science => 5,
+        .Review => 6,
+    }
+}
+pub fn Sel.all() -> Sel { Sel { subj: 0, hide_done: false } }
+pub fn Sel.active(sel: Sel) -> bool {
+    sel.subj != 0 || sel.hide_done
+}
+pub fn Sel.shows(sel: Sel, c: Core, id: u64) -> bool {
+    let ok: bool = true
+    if id < c.tasks.len() {
+        let t: Task = c.tasks[id]
+        if sel.subj != 0 && subj_code(t.subj) != sel.subj { ok = false }
+        if sel.hide_done && c.done[id] == 1 { ok = false }
+    } else {
+        ok = false
+    }
+    ok
+}
+pub fn Sel.shown_total(sel: Sel, c: Core) -> u64 {
+    let n: u64 = 0
+    for t in c.tasks { if sel.shows(c, t.id) { n += 1 } }
+    n
+}
+pub fn Sel.day_shown(sel: Sel, c: Core, d: u64) -> u64 {
+    let n: u64 = 0
+    if d < c.days.len() {
+        let day = c.days[d]
+        for i in day.first .. day.first + day.count {
+            if sel.shows(c, i) { n += 1 }
+        }
+    }
+    n
+}
+pub fn Sel.day_visible(sel: Sel, c: Core, d: u64) -> bool {
+    let v: bool = false
+    if d < c.days.len() {
+        if c.days[d].count == 0 { v = !sel.active() }
+        else if sel.day_shown(c, d) > 0 { v = true }
+    }
+    v
+}
+pub fn Sel.week_visible(sel: Sel, c: Core, w: u64) -> bool {
+    let v: bool = false
+    for d in 0 .. c.days.len() {
+        if c.days[d].week == w && sel.day_visible(c, d) { v = true }
+    }
+    v
+}
+pub fn overdue_tasks(c: Core, today: u64) -> u64 {
+    let n: u64 = 0
+    for d in 0 .. c.days.len() {
+        if d < today {
+            let day = c.days[d]
+            for i in day.first .. day.first + day.count {
+                if c.done[i] == 0 { n += 1 }
+            }
+        }
+    }
+    n
+}
+pub fn overdue_days(c: Core, today: u64) -> u64 {
+    let n: u64 = 0
+    for d in 0 .. c.days.len() {
+        if d < today && c.day_done(d) < c.day_tasks(d) { n += 1 }
+    }
+    n
+}
+pub fn first_pending_day(c: Core, from: u64) -> u64 {
+    let hit: u64 = 999
+    for d in 0 .. c.days.len() {
+        if d >= from && hit == 999 && c.day_done(d) < c.day_tasks(d) { hit = d }
+    }
+    hit
+}
+pub fn next_pending_task(c: Core, from: u64) -> u64 {
+    let hit: u64 = 999
+    for d in 0 .. c.days.len() {
+        if d >= from && hit == 999 {
+            let day = c.days[d]
+            for i in day.first .. day.first + day.count {
+                if hit == 999 && c.done[i] == 0 { hit = i }
+            }
+        }
+    }
+    hit
+}
+test "all passes everything, hide_done drops ticks" {
+    let c: Core = Core.load()
+    assert Sel.all().shows(c, 0)
+    assert Sel.all().shown_total(c) == 125
+    Core.set_done(mut c, 0, true)
+    let h: Sel = Sel { subj: 0, hide_done: true }
+    assert !h.shows(c, 0)
+    assert h.shown_total(c) == 124
+}
+test "a subject selection keeps only that subject" {
+    let c: Core = Core.load()
+    let g: Sel = Sel { subj: 4, hide_done: false }
+    assert g.shown_total(c) == 14
+    assert g.day_shown(c, 0) == 1
+    assert g.day_visible(c, 0)
+    assert !Sel { subj: 5, hide_done: false }.day_visible(c, 0)
+}
+test "rest days hide while a filter is on" {
+    let c: Core = Core.load()
+    assert Sel.all().day_visible(c, 29)      // 18 Jan, no study
+    let g: Sel = Sel { subj: 4, hide_done: false }
+    assert !g.day_visible(c, 29)
+    assert g.active()
+    assert !Sel.all().active()
+}
+test "overdue counts match the plan on 1 January" {
+    let c: Core = Core.load()
+    assert overdue_tasks(c, 12) == 28
+    assert overdue_days(c, 12) == 12
+    assert first_pending_day(c, 12) == 12
+    assert next_pending_task(c, 12) == 28
+}
+test "overdue falls to zero once the past is ticked" {
+    let c: Core = Core.load()
+    for i in 0 .. 28 { Core.set_done(mut c, i, true) }
+    assert overdue_tasks(c, 12) == 0
+    assert overdue_days(c, 12) == 0
+    assert first_pending_day(c, 12) == 12
+    assert next_pending_task(c, 12) == 28
+}
+test "weeks follow their days" {
+    let c: Core = Core.load()
+    assert Sel.all().week_visible(c, 0)
+    let g: Sel = Sel { subj: 4, hide_done: false }
+    assert g.week_visible(c, 0)
+    let none: Sel = Sel { subj: 5, hide_done: false }
+    assert !none.week_visible(c, 1)          // no Science in 27–31 Dec
+}
