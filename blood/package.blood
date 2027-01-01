@@ -2,5 +2,5 @@ Package {
     name: "planner_core"
     version: "0.1.0"
     entry: "planner.main"
-    ffi: Ffi { symbols: ["day_tasks", "day_done", "day_bp", "done_total", "streak", "pace_x10", "subj_total", "subj_done", "today_index", "overdue_tasks", "overdue_days", "first_pending_day", "day_complete"] }
+    ffi: Ffi { symbols: ["day_tasks", "day_done", "day_bp", "done_total", "streak", "pace_x10", "subj_total", "subj_done", "today_index", "overdue_tasks", "overdue_days", "first_pending_day", "day_complete", "task_matches", "task_visible", "day_shown"] }
 }

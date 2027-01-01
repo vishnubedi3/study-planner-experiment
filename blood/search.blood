@@ -76,6 +76,43 @@ pub fn matches(hay: str, q: str) -> bool {
     }
     hit
 }
+/// Collapse whitespace in a query given as character codes (same rule as phrase()).
+fn phrase_codes(qc: [u64]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let pending: bool = false
+    for c in qc {
+        if c == 32 {
+            if out.len() > 0 { pending = true }
+        } else {
+            if pending { out.push(32); pending = false }
+            out.push(c)
+        }
+    }
+    out
+}
+
+/// matches() with the query supplied as lower-cased character codes (the wasm edge).
+pub fn matches_codes(hay: str, qc: [u64]) -> bool {
+    let h: Vec<u64> = codes(hay)
+    let ph: Vec<u64> = phrase_codes(qc)
+    let hit: bool = false
+    if ph.len() == 0 { hit = true }
+    if ph.len() > 0 {
+        for i in 0 .. h.len() {
+            if !hit {
+                let bnd: bool = true
+                if i > 0 {
+                    if is_word(h[i - 1]) { bnd = false }
+                }
+                if bnd {
+                    if phrase_at(h, i, ph) { hit = true }
+                }
+            }
+        }
+    }
+    hit
+}
+
 pub fn search(c: Core, q: str) -> Vec<u64> {
     let hit: Vec<u64> = []
     let miss: Vec<u64> = []

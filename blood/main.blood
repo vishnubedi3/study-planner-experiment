@@ -152,3 +152,67 @@ test "today index and overdue exports" {
     let one: [u64] = [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     assert x_day_complete(0, one) == 1
 }
+
+/// Does task `id` match the query (lower-cased character codes)? 1 = yes, 0 = no.
+@export("task_matches") pub fn x_task_matches(id: u64, qcodes: [u64]) -> u64 {
+    let c: Core = Core.load()
+    let out: u64 = 0
+    if id < c.tasks.len() {
+        let t = c.tasks[id]
+        let day = c.days[t.day]
+        if matches_codes("${t.text} ${day.label}", qcodes) { out = 1 }
+    }
+    out
+}
+
+/// Does task `id` pass the Plan filters: subject code (0 = all), hide_done, query codes, masks?
+@export("task_visible") pub fn x_task_visible(id: u64, subj: u64, hide_done: u64, qcodes: [u64], masks: [u64]) -> u64 {
+    let c: Core = core_from(masks)
+    let out: u64 = 0
+    if id < c.tasks.len() {
+        let t = c.tasks[id]
+        let day = c.days[t.day]
+        let ok: bool = true
+        if subj != 0 { if subj_at(subj) != t.subj { ok = false } }
+        if hide_done == 1 { if c.done[id] == 1 { ok = false } }
+        if ok { if !matches_codes("${t.text} ${day.label}", qcodes) { ok = false } }
+        if ok { out = 1 }
+    }
+    out
+}
+
+/// How many tasks of day `d` pass the same filters.
+@export("day_shown") pub fn x_day_shown(d: u64, subj: u64, hide_done: u64, qcodes: [u64], masks: [u64]) -> u64 {
+    let c: Core = core_from(masks)
+    let n: u64 = 0
+    if d < c.days.len() {
+        let day = c.days[d]
+        for k in 0 .. day.count {
+            let id: u64 = day.first + k
+            let t = c.tasks[id]
+            let ok: bool = true
+            if subj != 0 { if subj_at(subj) != t.subj { ok = false } }
+            if hide_done == 1 { if c.done[id] == 1 { ok = false } }
+            if ok { if !matches_codes("${t.text} ${day.label}", qcodes) { ok = false } }
+            if ok { n += 1 }
+        }
+    }
+    n
+}
+
+test "the plan filters and search exports" {
+    let noq: [u64] = []
+    let empty: [u64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let one: [u64] = [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert x_task_matches(28, noq) == 1
+    let g: [u64] = [103, 114, 97, 109, 109, 97, 114]
+    assert x_task_matches(28, g) == 1
+    assert x_task_matches(29, g) == 0
+    assert x_task_visible(28, 4, 0, noq, empty) == 1
+    assert x_task_visible(28, 1, 0, noq, empty) == 0
+    assert x_task_visible(0, 0, 1, noq, one) == 0
+    assert x_task_visible(0, 0, 0, noq, one) == 1
+    assert x_day_shown(0, 4, 0, noq, empty) == 1
+    assert x_day_shown(0, 0, 1, noq, one) == 0
+    assert x_day_shown(0, 0, 0, noq, empty) == 3
+}
