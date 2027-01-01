@@ -12,8 +12,81 @@ pub fn main() {
     assert done <= total
 }
 
+fn subj_at(k: u64) -> Subj {
+    match k {
+        1 => .English,
+        2 => .Sst,
+        3 => .Ict,
+        4 => .Grammar,
+        5 => .Science,
+        _ => .Review,
+    }
+}
+
+/// The plan with the host's per-day done masks applied: bit k of masks[d] is task k of day d.
+pub fn core_from(masks: [u64]) -> Core {
+    let c: Core = Core.load()
+    for d in 0 .. c.days.len() {
+        let m: u64 = 0
+        if d < masks.len() { m = masks[d] }
+        let day = c.days[d]
+        for k in 0 .. day.count {
+            if ((m >> k) & 1) == 1 { Core.set_done(mut c, day.first + k, true) }
+        }
+    }
+    c
+}
+
+@export("day_tasks") pub fn x_day_tasks(d: u64) -> u64 {
+    Core.day_tasks(Core.load(), d)
+}
+
+@export("day_done") pub fn x_day_done(d: u64, masks: [u64]) -> u64 {
+    Core.day_done(core_from(masks), d)
+}
+
+@export("day_bp") pub fn x_day_bp(d: u64, masks: [u64]) -> u64 {
+    Core.day_bp(core_from(masks), d)
+}
+
+@export("done_total") pub fn x_done_total(masks: [u64]) -> u64 {
+    Core.done_total(core_from(masks))
+}
+
+@export("streak") pub fn x_streak(today: u64, masks: [u64]) -> u64 {
+    Core.streak(core_from(masks), today)
+}
+
+@export("pace_x10") pub fn x_pace_x10(today: u64, masks: [u64]) -> u64 {
+    Core.pace_x10(core_from(masks), today)
+}
+
+@export("subj_total") pub fn x_subj_total(k: u64) -> u64 {
+    Core.subj_total(Core.load(), subj_at(k))
+}
+
+@export("subj_done") pub fn x_subj_done(k: u64, masks: [u64]) -> u64 {
+    Core.subj_done(core_from(masks), subj_at(k))
+}
+
 test "the entry warms a real plan" {
     let c: Core = Core.load()
     assert c.tasks.len() == 125
     assert Core.study_days_left(c, 0) == 41
+}
+
+test "the exports answer from the real core" {
+    let empty: [u64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert x_day_tasks(0) == 3
+    assert x_day_tasks(999) == 0
+    assert x_day_done(0, empty) == 0
+    assert x_done_total(empty) == 0
+    assert x_subj_total(4) == 14
+    assert x_subj_done(4, empty) == 0
+    assert x_day_bp(0, empty) == 0
+    let one: [u64] = [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert x_day_done(0, one) == 3
+    assert x_done_total(one) == 3
+    assert x_day_bp(0, one) == 10000
+    assert x_subj_done(4, one) == 1
 }
