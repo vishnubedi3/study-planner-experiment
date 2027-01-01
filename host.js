@@ -19,7 +19,7 @@
 // `masks` is an array of BigInt (or number) per day: bit k of masks[d] is task k of day d.
 // Use masksFromDone(dayCounts, isDone) to build it from the page's ticked ids.
 
-const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown'];
+const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done'];
 
 export async function loadCore(url = 'planner_core.wasm') {
   const res = await fetch(url, { cache: 'no-store' });
@@ -154,6 +154,40 @@ export class PlannerCore {
   isDayComplete(day, masks) {
     const len = this._slice(masks);
     return this.e.day_complete(BigInt(day | 0), this.ptr, len) === 1n;
+  }
+
+  /* ---------- toast + undo state (packed u64 owned by blood/toast.blood) ---------- */
+
+  showToast(taskIdx, on, dayDone) {
+    return this.e.toast_show(BigInt(taskIdx | 0), on ? 1n : 0n, dayDone ? 1n : 0n);
+  }
+
+  ageToast(packed, ms) {
+    return this.e.toast_age(packed, BigInt(ms | 0));
+  }
+
+  dismissToast(packed) {
+    return this.e.toast_dismiss(packed);
+  }
+
+  toastUndoTask(packed) {
+    return Number(this.e.toast_undo_task(packed));
+  }
+
+  toastUndoTo(packed) {
+    return this.e.toast_undo_to(packed) === 1n;
+  }
+
+  toastVisible(packed) {
+    return this.e.toast_visible(packed) === 1n;
+  }
+
+  toastTask(packed) {
+    return Number(this.e.toast_task(packed));
+  }
+
+  toastDayDone(packed) {
+    return this.e.toast_day_done(packed) === 1n;
   }
 
   getSubjectTotal(k) {
