@@ -329,3 +329,54 @@ test "the routing exports: resolve, validate and default" {
     assert x_route_resolve(plan) == x_route_resolve(plan)
     assert x_route_resolve(stats) == 2
 }
+
+/// How many palette items a query (character codes) matches: actions first, then up to 40 tasks.
+@export("palette_count") pub fn x_palette_count(qcodes: [u64], masks: [u64]) -> u64 {
+    palette_codes(core_from(masks), qcodes).len()
+}
+
+/// Item `i` of the palette for this query, packed (kind | ref | hint); 0 when the index is out of range.
+@export("palette_item") pub fn x_palette_item(qcodes: [u64], masks: [u64], i: u64) -> u64 {
+    let items: Vec<Item> = palette_codes(core_from(masks), qcodes)
+    let out: u64 = 0
+    if i < items.len() { out = item_pack(items[i]) }
+    out
+}
+
+@export("palette_next") pub fn x_palette_next(sel: u64, len: u64) -> u64 { next_sel(sel, len) }
+
+@export("palette_prev") pub fn x_palette_prev(sel: u64, len: u64) -> u64 { prev_sel(sel, len) }
+
+@export("palette_clamp") pub fn x_palette_clamp(sel: u64, len: u64) -> u64 { clamp_sel(sel, len) }
+
+/// Length in characters of action label `i`.
+@export("action_len") pub fn x_action_len(i: u64) -> u64 { action_label(i).len() }
+
+/// Character code `j` of action label `i`.
+@export("action_code") pub fn x_action_code(i: u64, j: u64) -> u64 { action_char(i, j) }
+
+test "the palette exports: counts, packed items, selection and labels" {
+    let empty: [u64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let none: [u64] = []
+    assert x_palette_count(none, empty) == 53
+    assert x_palette_item(none, empty, 0) == 8192
+    let first_task: u64 = x_palette_item(none, empty, 13)
+    assert first_task & 3 == 1
+    assert x_palette_item(none, empty, 53) == 0
+    let theme: [u64] = [116, 104, 101, 109, 101]
+    assert x_palette_count(theme, empty) == 1
+    let it: u64 = x_palette_item(theme, empty, 0)
+    assert it & 3 == 0
+    assert (it >> 2) & 1023 == 5
+    assert (it >> 12) & 3 == 3
+    assert x_palette_count(none, none) == 53
+    assert x_palette_next(2, 3) == 0
+    assert x_palette_prev(0, 3) == 2
+    assert x_palette_clamp(5, 3) == 0
+    assert x_palette_clamp(1, 3) == 1
+    assert x_palette_clamp(0, 0) == 0
+    assert x_action_len(0) == 11
+    assert x_action_code(0, 0) == 71
+    assert x_action_code(0, 10) == 121
+    assert x_action_code(0, 99) == 0
+}

@@ -68,6 +68,57 @@ pub fn prev_sel(sel: u64, len: u64) -> u64 {
     }
     v
 }
+/// Action hits for a query given as lower-cased character codes.
+pub fn action_hits_codes(qc: [u64]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0 .. action_count() {
+        if matches_codes(action_label(i), qc) { out.push(i) }
+    }
+    out
+}
+
+/// palette() with the query given as lower-cased character codes (the wasm edge).
+pub fn palette_codes(c: Core, qc: [u64]) -> Vec<Item> {
+    let out: Vec<Item> = []
+    for i in action_hits_codes(qc) {
+        out.push(Item { kind: 0, ref: i, hint: action_hint(i) })
+    }
+    let hits: Vec<u64> = search_codes(c, qc)
+    let n: u64 = 0
+    for id in hits {
+        if n < 40 {
+            let hint: u8 = 0
+            if c.done[id] == 1 { hint = 1 }
+            out.push(Item { kind: 1, ref: id, hint: hint })
+            n += 1
+        }
+    }
+    out
+}
+
+/// Pack an Item for the wasm edge: kind (bits 0..1), ref (bits 2..11), hint (bits 12..13).
+pub fn item_pack(it: Item) -> u64 {
+    let v: u64 = it.kind.to_u64()
+    v |= (it.ref & 1023) << 2
+    v |= (it.hint.to_u64() & 3) << 12
+    v
+}
+
+/// Clamp a selection index to a list of `len` items: 0 when the list is empty or the index is stale.
+pub fn clamp_sel(sel: u64, len: u64) -> u64 {
+    let v: u64 = 0
+    if len > 0 { if sel < len { v = sel } }
+    v
+}
+
+/// Character code `j` of action label `i`, in the label's own case.
+pub fn action_char(i: u64, j: u64) -> u64 {
+    let b: Vec<u8> = std.bytes.of_str(action_label(i))
+    let out: u64 = 0
+    if j < b.len() { out = b[j].to_u64() }
+    out
+}
+
 test "an empty query lists every action then up to 40 tasks" {
     let c: Core = Core.load()
     let items: Vec<Item> = palette(c, "")
