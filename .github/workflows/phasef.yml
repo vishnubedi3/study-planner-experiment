@@ -1,0 +1,139 @@
+name: Phase F - routing exports in Blood
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          p = 'blood/routing.blood'
+          s = open(p, encoding='utf-8').read()
+          m = '\ntest "a hash picks the view, anything unknown is Today"'
+          assert s.count(m) == 1
+          add = '''
+          /// Lower-cased, space-free character codes for a route coming from the browser.
+          fn route_codes(qc: [u64]) -> Vec<u64> {
+              let out: Vec<u64> = []
+              for c in qc {
+                  let x: u64 = c
+                  if x >= 65 && x <= 90 { x += 32 }
+                  if x != 32 { out.push(x) }
+              }
+              out
+          }
+
+          /// Does the route text name this view exactly?
+          fn route_is(qc: Vec<u64>, name: str) -> bool {
+              let w: Vec<u64> = codes(name)
+              let ok: bool = qc.len() == w.len()
+              if ok {
+                  for i in 0 .. w.len() {
+                      if qc[i] != w[i] { ok = false }
+                  }
+              }
+              ok
+          }
+
+          /// The view a route names; anything else is Today (the default view).
+          pub fn route_view(qc: [u64]) -> View {
+              let r: Vec<u64> = route_codes(qc)
+              let v: View = .Today
+              if route_is(r, "plan") { v = .Plan }
+              if route_is(r, "stats") { v = .Stats }
+              v
+          }
+
+          /// 1 when the route names a real view, 0 for an empty or unknown route.
+          pub fn route_named(qc: [u64]) -> u64 {
+              let r: Vec<u64> = route_codes(qc)
+              let out: u64 = 0
+              if route_is(r, "today") { out = 1 }
+              if route_is(r, "plan") { out = 1 }
+              if route_is(r, "stats") { out = 1 }
+              out
+          }
+          '''
+          s = s.replace(m, add + m)
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == 'e4662e51ed59bf99d6679da8aba50ff119b2bd2394926e08648c5b8b30616af3', 'routing.blood sha'
+          open(p, 'w', encoding='utf-8').write(s)
+          q = 'blood/main.blood'
+          t = open(q, encoding='utf-8').read()
+          t = t + '''
+          /// The view index a route (hash text as character codes) names; unknown routes are Today (0).
+          @export("route_resolve") pub fn x_route_resolve(rcodes: [u64]) -> u64 {
+              view_index(route_view(rcodes))
+          }
+
+          /// 1 when the route names Today, Plan or Stats; 0 for an empty or unknown route.
+          @export("route_valid") pub fn x_route_valid(rcodes: [u64]) -> u64 {
+              route_named(rcodes)
+          }
+
+          /// The default view index — Today.
+          @export("route_default") pub fn x_route_default() -> u64 {
+              view_index(.Today)
+          }
+
+          test "the routing exports: resolve, validate and default" {
+              let none: [u64] = []
+              assert x_route_resolve(none) == 0
+              assert x_route_valid(none) == 0
+              assert x_route_default() == 0
+              let plan: [u64] = [112, 108, 97, 110]
+              let stats: [u64] = [115, 116, 97, 116, 115]
+              let today: [u64] = [116, 111, 100, 97, 121]
+              let junk: [u64] = [110, 111, 110, 115, 101, 110, 115, 101]
+              let upper: [u64] = [80, 76, 65, 78]
+              assert x_route_resolve(plan) == 1
+              assert x_route_valid(plan) == 1
+              assert x_route_resolve(stats) == 2
+              assert x_route_valid(stats) == 1
+              assert x_route_resolve(today) == 0
+              assert x_route_valid(today) == 1
+              assert x_route_resolve(upper) == 1
+              assert x_route_resolve(junk) == 0
+              assert x_route_valid(junk) == 0
+              assert x_route_resolve(plan) == x_route_resolve(plan)
+              assert x_route_resolve(stats) == 2
+          }
+          '''
+          assert hashlib.sha256(t.encode('utf-8')).hexdigest() == '0ac03a4280f680c6120d61192c8af74f69cc499a2e03ff3edeb156cdd4a4e61e', 'main.blood sha'
+          open(q, 'w', encoding='utf-8').write(t)
+          r = 'blood/package.blood'
+          u = open(r, encoding='utf-8').read()
+          assert u == '''Package {
+              name: "planner_core"
+              version: "0.1.0"
+              entry: "planner.main"
+              ffi: Ffi { symbols: ["day_tasks", "day_done", "day_bp", "done_total", "streak", "pace_x10", "subj_total", "subj_done", "today_index", "overdue_tasks", "overdue_days", "first_pending_day", "day_complete", "task_matches", "task_visible", "day_shown", "toast_show", "toast_age", "toast_dismiss", "toast_undo_task", "toast_undo_to", "toast_visible", "toast_task", "toast_day_done"] }
+          }
+          '''
+          u = '''Package {
+              name: "planner_core"
+              version: "0.1.0"
+              entry: "planner.main"
+              ffi: Ffi { symbols: ["day_tasks", "day_done", "day_bp", "done_total", "streak", "pace_x10", "subj_total", "subj_done", "today_index", "overdue_tasks", "overdue_days", "first_pending_day", "day_complete", "task_matches", "task_visible", "day_shown", "toast_show", "toast_age", "toast_dismiss", "toast_undo_task", "toast_undo_to", "toast_visible", "toast_task", "toast_day_done", "route_resolve", "route_valid", "route_default"] }
+          }
+          '''
+          assert hashlib.sha256(u.encode('utf-8')).hexdigest() == 'd7d34bff05ac9dfbac49ebf254d20d26a542306520a979a22cb748d2c340863f'
+          open(r, 'w', encoding='utf-8').write(u)
+          print('patched routing.blood, main.blood, package.blood')
+
+          PY
+          git rm -q .github/workflows/phasef.yml
+          git add blood
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase F: routing exports in Blood"
+          git push
