@@ -69,6 +69,54 @@ pub fn core_from(masks: [u64]) -> Core {
     Core.subj_done(core_from(masks), subj_at(k))
 }
 
+/// The date of an ISO day ("YYYY-MM-DD") as yyyymmdd.
+fn ymd_of_iso(s: str) -> u64 {
+    let b: Vec<u8> = std.bytes.of_str(s)
+    let y: u64 = 0
+    let m: u64 = 0
+    let d: u64 = 0
+    if b.len() >= 10 {
+        for i in 0 .. 4 { y = y * 10 + (b[i].to_u64() - 48) }
+        for i in 5 .. 7 { m = m * 10 + (b[i].to_u64() - 48) }
+        for i in 8 .. 10 { d = d * 10 + (b[i].to_u64() - 48) }
+    }
+    y * 10000 + m * 100 + d
+}
+
+/// Index of the first day on or after `ymd`; the day count when the date is past the plan.
+@export("today_index") pub fn x_today_index(ymd: u64) -> u64 {
+    let c: Core = Core.load()
+    let hit: u64 = 999
+    for d in 0 .. c.days.len() {
+        if hit == 999 && ymd_of_iso(c.days[d].iso) >= ymd { hit = d }
+    }
+    let out: u64 = c.days.len()
+    if hit != 999 { out = hit }
+    out
+}
+
+@export("overdue_tasks") pub fn x_overdue_tasks(today: u64, masks: [u64]) -> u64 {
+    overdue_tasks(core_from(masks), today)
+}
+
+@export("overdue_days") pub fn x_overdue_days(today: u64, masks: [u64]) -> u64 {
+    overdue_days(core_from(masks), today)
+}
+
+@export("first_pending_day") pub fn x_first_pending_day(from: u64, masks: [u64]) -> u64 {
+    first_pending_day(core_from(masks), from)
+}
+
+@export("day_complete") pub fn x_day_complete(d: u64, masks: [u64]) -> u64 {
+    let c: Core = core_from(masks)
+    let n: u64 = Core.day_tasks(c, d)
+    let out: u64 = 0
+    if n > 0 {
+        if Core.day_done(c, d) == n { out = 1 }
+    }
+    out
+}
+
 test "the entry warms a real plan" {
     let c: Core = Core.load()
     assert c.tasks.len() == 125
@@ -89,4 +137,18 @@ test "the exports answer from the real core" {
     assert x_done_total(one) == 3
     assert x_day_bp(0, one) == 10000
     assert x_subj_done(4, one) == 1
+}
+
+test "today index and overdue exports" {
+    assert x_today_index(20270101) == 12
+    assert x_today_index(20261220) == 0
+    assert x_today_index(20270102) == 13
+    assert x_today_index(20270205) == 44
+    let empty: [u64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert x_overdue_tasks(12, empty) == 28
+    assert x_overdue_days(12, empty) == 12
+    assert x_first_pending_day(0, empty) == 0
+    assert x_day_complete(0, empty) == 0
+    let one: [u64] = [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert x_day_complete(0, one) == 1
 }
