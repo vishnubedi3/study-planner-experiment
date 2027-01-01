@@ -1,0 +1,67 @@
+name: Seed the experimental build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch build v17 and isolate its storage
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/vishnubedi3/study-planner/702d35d/study-planner.html -o study-planner.html
+          python3 - <<'PY'
+          s = open('study-planner.html', encoding='utf-8').read()
+          reps = [
+            ("const KEY = 'study-atlas-v3';", "const KEY = 'study-atlas-exp-v3';"),
+            ("const SYNC_ROW = 'study-atlas';", "const SYNC_ROW = 'study-atlas-exp';"),
+            ("const STAMP_KEY = 'study-atlas-stamp';", "const STAMP_KEY = 'study-atlas-exp-stamp';"),
+            ("const THEME_KEY = 'study-atlas-theme';", "const THEME_KEY = 'study-atlas-exp-theme';"),
+            ("migrate('study-atlas-v2', V2_DAYS)", "migrate('study-atlas-exp-v2', V2_DAYS)"),
+            ("migrate('study-atlas-v1', V1_DAYS)", "migrate('study-atlas-exp-v1', V1_DAYS)"),
+            ("<title>Study Atlas — The Winter Sprint</title>", "<title>Study Atlas — The Winter Sprint (experimental)</title>"),
+            ("Study Atlas · build v17 · ", "Study Atlas · build v17 · experimental · "),
+          ]
+          for old, new in reps:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          open('study-planner.html', 'w', encoding='utf-8').write(s)
+          open('index.html', 'w', encoding='utf-8').write('''<!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Study Atlas — The Winter Sprint (experimental)</title>
+          <meta http-equiv="refresh" content="0; url=study-planner.html">
+          <link rel="canonical" href="study-planner.html">
+          </head>
+          <body style="font:16px system-ui,sans-serif;padding:24px">
+          <p><a href="study-planner.html">Open the experimental study planner</a></p>
+          <script>location.replace('study-planner.html');</script>
+          </body>
+          </html>
+          ''')
+          open('README.md', 'w', encoding='utf-8').write('''# Study Atlas — experimental build (v17)
+
+          Experimental preview of the Study Atlas planner, build v17 (the quality pass).
+
+          The live planner is untouched: https://vishnubedi3.github.io/study-planner/study-planner.html
+
+          This copy keeps its own storage — localStorage keys use the `study-atlas-exp-` prefix and the cloud row is `study-atlas-exp` — so ticks here never touch the live planner's progress.
+          ''')
+          PY
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add study-planner.html index.html README.md
+          git commit -m "Seed the experimental build (v17, isolated storage)"
+          git push
