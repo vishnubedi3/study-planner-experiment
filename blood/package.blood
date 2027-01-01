@@ -2,4 +2,5 @@ Package {
     name: "planner_core"
     version: "0.1.0"
     entry: "planner.main"
+    ffi: Ffi { symbols: ["day_tasks", "day_done", "day_bp", "done_total", "streak", "pace_x10", "subj_total", "subj_done"] }
 }
