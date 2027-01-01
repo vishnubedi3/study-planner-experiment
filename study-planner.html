@@ -638,11 +638,12 @@
 
   /* ---------- views ---------- */
   const views = { today:document.getElementById('view-today'), plan:document.getElementById('view-plan'), stats:document.getElementById('view-stats') };
+  const VIEW_KEYS = ['today', 'plan', 'stats'];   // the view_index order blood/routing.blood uses
   function showView(name){
-    if (!views[name]) name = 'today';
-    Object.keys(views).forEach(function(k){ views[k].hidden = k !== name; });
-    document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-selected', t.dataset.view === name ? 'true' : 'false'); });
-    if (location.hash.slice(1) !== name) { try { history.replaceState(null, '', '#' + name); } catch(e){} }
+    const key = VIEW_KEYS[CORE.resolveRoute(String(name == null ? '' : name))] || VIEW_KEYS[CORE.defaultRoute()];
+    Object.keys(views).forEach(function(k){ views[k].hidden = k !== key; });
+    document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-selected', t.dataset.view === key ? 'true' : 'false'); });
+    if (location.hash.slice(1) !== key) { try { history.replaceState(null, '', '#' + key); } catch(e){} }
   }
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ showView(t.dataset.view); }); });
   window.addEventListener('hashchange', function(){ showView(location.hash.slice(1)); });

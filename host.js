@@ -19,7 +19,7 @@
 // `masks` is an array of BigInt (or number) per day: bit k of masks[d] is task k of day d.
 // Use masksFromDone(dayCounts, isDone) to build it from the page's ticked ids.
 
-const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done'];
+const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done', 'route_resolve', 'route_valid', 'route_default'];
 
 export async function loadCore(url = 'planner_core.wasm') {
   const res = await fetch(url, { cache: 'no-store' });
@@ -154,6 +154,29 @@ export class PlannerCore {
   isDayComplete(day, masks) {
     const len = this._slice(masks);
     return this.e.day_complete(BigInt(day | 0), this.ptr, len) === 1n;
+  }
+
+  /* ---------- routing (blood/routing.blood) ---------- */
+
+  resolveRoute(route) {
+    const len = this._codes(this._routeCodes(route));
+    return Number(this.e.route_resolve(this.qptr, len));
+  }
+
+  routeValid(route) {
+    const len = this._codes(this._routeCodes(route));
+    return this.e.route_valid(this.qptr, len) === 1n;
+  }
+
+  defaultRoute() {
+    return Number(this.e.route_default());
+  }
+
+  _routeCodes(route) {
+    const s = route == null ? '' : String(route);
+    const out = [];
+    for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i));
+    return out;
   }
 
   /* ---------- toast + undo state (packed u64 owned by blood/toast.blood) ---------- */
