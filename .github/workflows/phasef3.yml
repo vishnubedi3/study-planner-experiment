@@ -1,0 +1,43 @@
+name: Phase F - routing boot fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          q = 'study-planner.html'
+          s = open(q, encoding='utf-8').read()
+          a = """  function showView(name){
+              const key = VIEW_KEYS[CORE.resolveRoute(String(name == null ? '' : name))] || VIEW_KEYS[CORE.defaultRoute()];"""
+          b = """  function showView(name){
+              if (!CORE) return;   // the Blood core decides the view; startCore calls showView again once it has loaded
+              const key = VIEW_KEYS[CORE.resolveRoute(String(name == null ? '' : name))] || VIEW_KEYS[CORE.defaultRoute()];"""
+          assert s.count(a) == 1
+          s = s.replace(a, b)
+          c = "      .then(function(c){ CORE = c; maskCache = null; render(); })"
+          d = "      .then(function(c){ CORE = c; maskCache = null; showView(location.hash.slice(1) || 'today'); render(); })"
+          assert s.count(c) == 1
+          s = s.replace(c, d)
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == '335f3d1a9090556616da6099d582c24e1bf2abd8cde29b749524b543493de63c', 'html sha'
+          open(q, 'w', encoding='utf-8').write(s)
+          print('patched study-planner.html')
+
+          PY
+          git rm -q .github/workflows/phasef3.yml
+          git add study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase F: showView waits for the Blood core before resolving the route"
+          git push
