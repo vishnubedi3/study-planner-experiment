@@ -19,7 +19,7 @@
 // `masks` is an array of BigInt (or number) per day: bit k of masks[d] is task k of day d.
 // Use masksFromDone(dayCounts, isDone) to build it from the page's ticked ids.
 
-const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete'];
+const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown'];
 
 export async function loadCore(url = 'planner_core.wasm') {
   const res = await fetch(url, { cache: 'no-store' });
@@ -53,6 +53,8 @@ export class PlannerCore {
     this.e = e;
     this.ptr = 0;
     this.cap = 0;
+    this.qptr = 0;
+    this.qcap = 0;
   }
 
   /** Write the masks slice into wasm memory; returns its length. Reallocates only when it grows. */
@@ -67,6 +69,38 @@ export class PlannerCore {
     const view = new BigUint64Array(this.e.memory.buffer, this.ptr, len);
     for (let i = 0; i < len; i++) view[i] = BigInt(masks[i] ?? 0);
     return len;
+  }
+
+  /** Write the query character codes into their own scratch buffer; returns the length. */
+  _codes(qcodes) {
+    const len = qcodes.length;
+    const want = len > 0 ? len : 1;
+    if (!this.qptr || this.qcap < want) {
+      if (this.qptr) this.e.blood_free(this.qptr, this.qcap * 8);
+      this.qptr = this.e.blood_alloc(want * 8, 8);
+      this.qcap = want;
+      if (!this.qptr) throw new Error('planner_core.wasm: out of memory');
+    }
+    const view = new BigUint64Array(this.e.memory.buffer, this.qptr, len);
+    for (let i = 0; i < len; i++) view[i] = BigInt(qcodes[i] ?? 0);
+    return len;
+  }
+
+  matchesTask(id, qcodes) {
+    const len = this._codes(qcodes);
+    return this.e.task_matches(BigInt(id | 0), this.qptr, len) === 1n;
+  }
+
+  isTaskVisible(id, subj, hideDone, qcodes, masks) {
+    const qlen = this._codes(qcodes);
+    const mlen = this._slice(masks);
+    return this.e.task_visible(BigInt(id | 0), BigInt(subj | 0), hideDone ? 1n : 0n, this.qptr, qlen, this.ptr, mlen) === 1n;
+  }
+
+  getDayShown(day, subj, hideDone, qcodes, masks) {
+    const qlen = this._codes(qcodes);
+    const mlen = this._slice(masks);
+    return Number(this.e.day_shown(BigInt(day | 0), BigInt(subj | 0), hideDone ? 1n : 0n, this.qptr, qlen, this.ptr, mlen));
   }
 
   getDayTasks(day) {
@@ -133,7 +167,10 @@ export class PlannerCore {
 
   dispose() {
     if (this.ptr) this.e.blood_free(this.ptr, this.cap * 8);
+    if (this.qptr) this.e.blood_free(this.qptr, this.qcap * 8);
     this.ptr = 0;
     this.cap = 0;
+    this.qptr = 0;
+    this.qcap = 0;
   }
 }

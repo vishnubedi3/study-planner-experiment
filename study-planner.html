@@ -501,6 +501,7 @@
   const TOTAL = tasks.length;
   const initialDone = tasks.filter(function(t){ return t.initialDone; }).map(function(t){ return t.id; });
   const validIds = new Set(tasks.map(function(t){ return t.id; }));
+  tasks.forEach(function(t, i){ t.idx = i; });
   const DAY_MS = 86400000;
   const DEADLINE = new Date(2027, 1, 1);
 
@@ -571,10 +572,6 @@
 
   /* ---------- helpers ---------- */
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' })[c]; }); }
-  function queryRe(q){
-    const parts = q.split(/\s+/).filter(Boolean).map(function(tok){ return tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
-    return parts.length ? new RegExp('(?:^|[^a-z0-9])' + parts.join('\\s+')) : null;
-  }
   /* ---------- Blood core: planner_core.wasm through host.js ---------- */
   let CORE = null, coreErr = null, maskCache = null;
 
@@ -590,6 +587,15 @@
   function todayIdx(){
     for (let i = 0; i < days.length; i++) if (days[i].iso >= todayISO) return i;
     return days.length;
+  }
+
+  const SUBJ_CODE = { all: 0, en: 1, sst: 2, ict: 3, gr: 4, sci: 5, rv: 6 };
+
+  function queryCodes(q){
+    const s = String(q || '').trim().toLowerCase();
+    const out = [];
+    for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i));
+    return out;
   }
 
   function startCore(){
@@ -763,17 +769,15 @@
 
   function applyFilters(){
     const active = !!(state.q.trim() || state.subj !== 'all' || state.hideDone);
-    const re = state.q.trim() ? queryRe(state.q.trim().toLowerCase()) : null;
+    const qc = queryCodes(state.q);
+    const subj = SUBJ_CODE[state.subj] || 0;
+    const hide = !!state.hideDone;
+    const masks = coreMasks();
     let shown = 0;
-    days.forEach(function(d){
-      let any = false;
+    days.forEach(function(d, di){
+      const any = CORE.getDayShown(di, subj, hide, qc, masks) > 0;
       d.tasks.forEach(function(t){
-        const r = rowEl.get(t.id);
-        const ok = (state.subj === 'all' || t.subj === state.subj) &&
-          (!re || re.test((t.text + ' ' + t.dayLabel).toLowerCase())) &&
-          (!state.hideDone || !done.has(t.id));
-        r.li.hidden = !ok;
-        if (ok) any = true;
+        rowEl.get(t.id).li.hidden = !CORE.isTaskVisible(t.idx, subj, hide, qc, masks);
       });
       const el = dayEl.get(d.id);
       const show = d.tasks.length ? any : !active;
@@ -1041,10 +1045,10 @@
 
   function renderPalette(q){
     const qq = q.trim().toLowerCase();
-    const re = qq ? queryRe(qq) : null;
+    const qc = queryCodes(q);
     const out = [];
     paletteActions().forEach(function(a){ if (!qq || a.label.toLowerCase().indexOf(qq) !== -1) out.push(a); });
-    const hits = tasks.filter(function(t){ return !re || re.test((t.text + ' ' + t.dayLabel).toLowerCase()); });
+    const hits = tasks.filter(function(t){ return CORE.matchesTask(t.idx, qc); });
     hits.sort(function(x, y){ return (done.has(x.id) ? 1 : 0) - (done.has(y.id) ? 1 : 0); });
     hits.slice(0, 40).forEach(function(t){ out.push({ label:t.text, hint: done.has(t.id) ? 'untick' : 'tick', task:t }); });
     pItems = out;
