@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           cd blood
-          blood build planner.core --target wasm32-unknown-unknown -o ../planner_core.wasm
+          blood build planner.main --target wasm32-unknown-unknown --emit cdylib -o ../planner_core.wasm
           cd ..
           test -s planner_core.wasm
           ls -la planner_core.wasm
