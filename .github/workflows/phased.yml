@@ -1,0 +1,162 @@
+name: Phase D - plan filters and search exports in Blood
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          p = 'blood/search.blood'
+          s = open(p, encoding='utf-8').read()
+          anchor = '\npub fn search(c: Core, q: str) -> Vec<u64> {'
+          assert s.count(anchor) == 1
+          add = '''
+          /// Collapse whitespace in a query given as character codes (same rule as phrase()).
+          fn phrase_codes(qc: [u64]) -> Vec<u64> {
+              let out: Vec<u64> = []
+              let pending: bool = false
+              for c in qc {
+                  if c == 32 {
+                      if out.len() > 0 { pending = true }
+                  } else {
+                      if pending { out.push(32); pending = false }
+                      out.push(c)
+                  }
+              }
+              out
+          }
+
+          /// matches() with the query supplied as lower-cased character codes (the wasm edge).
+          pub fn matches_codes(hay: str, qc: [u64]) -> bool {
+              let h: Vec<u64> = codes(hay)
+              let ph: Vec<u64> = phrase_codes(qc)
+              let hit: bool = false
+              if ph.len() == 0 { hit = true }
+              if ph.len() > 0 {
+                  for i in 0 .. h.len() {
+                      if !hit {
+                          let bnd: bool = true
+                          if i > 0 {
+                              if is_word(h[i - 1]) { bnd = false }
+                          }
+                          if bnd {
+                              if phrase_at(h, i, ph) { hit = true }
+                          }
+                      }
+                  }
+              }
+              hit
+          }
+          '''
+          s = s.replace(anchor, add + anchor)
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == '9c737f1bbe362868f975580abcebd804858860e6691f1964bdc07c3c2ada5ca2', 'search.blood sha'
+          open(p, 'w', encoding='utf-8').write(s)
+          q = 'blood/main.blood'
+          t = open(q, encoding='utf-8').read()
+          t = t + '''
+          /// Does task `id` match the query (lower-cased character codes)? 1 = yes, 0 = no.
+          @export("task_matches") pub fn x_task_matches(id: u64, qcodes: [u64]) -> u64 {
+              let c: Core = Core.load()
+              let out: u64 = 0
+              if id < c.tasks.len() {
+                  let t = c.tasks[id]
+                  let day = c.days[t.day]
+                  if matches_codes("${t.text} ${day.label}", qcodes) { out = 1 }
+              }
+              out
+          }
+
+          /// Does task `id` pass the Plan filters: subject code (0 = all), hide_done, query codes, masks?
+          @export("task_visible") pub fn x_task_visible(id: u64, subj: u64, hide_done: u64, qcodes: [u64], masks: [u64]) -> u64 {
+              let c: Core = core_from(masks)
+              let out: u64 = 0
+              if id < c.tasks.len() {
+                  let t = c.tasks[id]
+                  let day = c.days[t.day]
+                  let ok: bool = true
+                  if subj != 0 { if subj_at(subj) != t.subj { ok = false } }
+                  if hide_done == 1 { if c.done[id] == 1 { ok = false } }
+                  if ok { if !matches_codes("${t.text} ${day.label}", qcodes) { ok = false } }
+                  if ok { out = 1 }
+              }
+              out
+          }
+
+          /// How many tasks of day `d` pass the same filters.
+          @export("day_shown") pub fn x_day_shown(d: u64, subj: u64, hide_done: u64, qcodes: [u64], masks: [u64]) -> u64 {
+              let c: Core = core_from(masks)
+              let n: u64 = 0
+              if d < c.days.len() {
+                  let day = c.days[d]
+                  for k in 0 .. day.count {
+                      let id: u64 = day.first + k
+                      let t = c.tasks[id]
+                      let ok: bool = true
+                      if subj != 0 { if subj_at(subj) != t.subj { ok = false } }
+                      if hide_done == 1 { if c.done[id] == 1 { ok = false } }
+                      if ok { if !matches_codes("${t.text} ${day.label}", qcodes) { ok = false } }
+                      if ok { n += 1 }
+                  }
+              }
+              n
+          }
+
+          test "the plan filters and search exports" {
+              let noq: [u64] = []
+              let empty: [u64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+              let one: [u64] = [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+              assert x_task_matches(28, noq) == 1
+              let g: [u64] = [103, 114, 97, 109, 109, 97, 114]
+              assert x_task_matches(28, g) == 1
+              assert x_task_matches(29, g) == 0
+              assert x_task_visible(28, 4, 0, noq, empty) == 1
+              assert x_task_visible(28, 1, 0, noq, empty) == 0
+              assert x_task_visible(0, 0, 1, noq, one) == 0
+              assert x_task_visible(0, 0, 0, noq, one) == 1
+              assert x_day_shown(0, 4, 0, noq, empty) == 1
+              assert x_day_shown(0, 0, 1, noq, one) == 0
+              assert x_day_shown(0, 0, 0, noq, empty) == 3
+          }
+          '''
+          assert hashlib.sha256(t.encode('utf-8')).hexdigest() == '1ecc407f925a5d47daf0eafb7aaf30d9655ce2692b1c967a8f946406ad1d36db', 'main.blood sha'
+          open(q, 'w', encoding='utf-8').write(t)
+          r = 'blood/package.blood'
+          u = open(r, encoding='utf-8').read()
+          old = '''Package {
+              name: "planner_core"
+              version: "0.1.0"
+              entry: "planner.main"
+              ffi: Ffi { symbols: ["day_tasks", "day_done", "day_bp", "done_total", "streak", "pace_x10", "subj_total", "subj_done", "today_index", "overdue_tasks", "overdue_days", "first_pending_day", "day_complete"] }
+          }
+          '''
+          new = '''Package {
+              name: "planner_core"
+              version: "0.1.0"
+              entry: "planner.main"
+              ffi: Ffi { symbols: ["day_tasks", "day_done", "day_bp", "done_total", "streak", "pace_x10", "subj_total", "subj_done", "today_index", "overdue_tasks", "overdue_days", "first_pending_day", "day_complete", "task_matches", "task_visible", "day_shown"] }
+          }
+          '''
+          assert u == old
+          u = new
+          assert hashlib.sha256(u.encode('utf-8')).hexdigest() == '0ae486b5d7946b3b6fa09382289a9e7184364887eee2eca03d5ad8387e7f4750'
+          open(r, 'w', encoding='utf-8').write(u)
+          print('patched search.blood, main.blood, package.blood')
+
+          PY
+          git rm -q .github/workflows/phased.yml
+          git add blood
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase D: task_matches, task_visible and day_shown exports in Blood"
+          git push
