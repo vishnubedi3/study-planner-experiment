@@ -368,7 +368,12 @@ test "the palette exports: counts, packed items, selection and labels" {
     let it: u64 = x_palette_item(theme, empty, 0)
     assert it & 3 == 0
     assert (it >> 2) & 1023 == 5
-    assert (it >> 12) & 3 == 3
+    assert (it >> 12) & 7 == 3
+ let gram: [u64] = [103, 114, 97, 109, 109, 97, 114]
+ let g0: u64 = x_palette_item(gram, empty, 0)
+ assert g0 & 3 == 0
+ assert (g0 >> 2) & 1023 == 11
+ assert (g0 >> 12) & 7 == 4
     assert x_palette_count(none, none) == 53
     assert x_palette_next(2, 3) == 0
     assert x_palette_prev(0, 3) == 2
