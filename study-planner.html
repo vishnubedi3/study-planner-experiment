@@ -603,7 +603,7 @@
     todayBody.innerHTML = '<div class="today-card"><div><p class="kicker">Blood core</p><h1 class="today-date">Loading the planner…</h1></div></div>';
     import('./host.js')
       .then(function(h){ return h.loadCore('./planner_core.wasm'); })
-      .then(function(c){ CORE = c; maskCache = null; render(); })
+      .then(function(c){ CORE = c; maskCache = null; showView(location.hash.slice(1) || 'today'); render(); })
       .catch(function(e){
         coreErr = e;
         console.error('Blood core failed to load:', e);
@@ -640,6 +640,7 @@
   const views = { today:document.getElementById('view-today'), plan:document.getElementById('view-plan'), stats:document.getElementById('view-stats') };
   const VIEW_KEYS = ['today', 'plan', 'stats'];   // the view_index order blood/routing.blood uses
   function showView(name){
+    if (!CORE) return;   // the Blood core decides the view; startCore calls showView again once it has loaded
     const key = VIEW_KEYS[CORE.resolveRoute(String(name == null ? '' : name))] || VIEW_KEYS[CORE.defaultRoute()];
     Object.keys(views).forEach(function(k){ views[k].hidden = k !== key; });
     document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-selected', t.dataset.view === key ? 'true' : 'false'); });
