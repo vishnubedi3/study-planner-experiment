@@ -1433,7 +1433,7 @@
     }
 
     const delta = doneN - dueN;
-    const pace = leftDays ? (leftTasks / leftDays) : 0;
+    const pace = leftDays ? ((TOTAL - doneN) / leftDays) : 0;
     const deltaTxt = delta === 0 ? '0' : (delta > 0 ? '+' + delta : '−' + Math.abs(delta));
     const deltaLbl = delta === 0 ? 'on schedule' : (delta > 0 ? 'tasks ahead of plan' : 'tasks behind plan');
     const deltaCls = delta > 0 ? ' good' : (delta < 0 ? ' warn' : '');
