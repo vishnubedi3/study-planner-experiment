@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#16191D" />
+<meta name="description" content="Study Atlas — the Winter Sprint study planner, 20 December 2026 to 1 February 2027: 125 tasks across English, SST, ICT, Grammar and Science." />
+<title>Study Atlas — The Winter Sprint (experimental)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191D'/%3E%3Cpath d='M7 16.5l6 6 12-12' fill='none' stroke='%23C3B388' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --paper:#16191D;
+    --paper-2:#1B1F25;
+    --ink:#ECE9E1;
+    --teal:#224141;
+    --mint:#74B0A6;
+    --rose:#C48892;
+    --rose-deep:#7E5058;
+    --gold:#C3B388;
+    --gold-deep:#8A7440;
+    --on-gold:#16191D;
+    --muted:#9AAAA5;
+    --faint:#75847F;
+    --line:rgba(236,233,225,.13);
+    --line-2:rgba(236,233,225,.30);
+    --en:#ECE9E1;
+    --sst:#C3B388;
+    --ict:#93A7B0;
+    --gr:#74B0A6;
+    --sci:#C48892;
+    --rv:#B3AB9C;
+    --no:#8D8A82;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:
+    radial-gradient(900px 560px at 92% -14%, rgba(126,80,88,.42), transparent 62%),
+    radial-gradient(820px 520px at -8% 4%, rgba(195,179,136,.13), transparent 60%),
+    radial-gradient(900px 700px at 55% 112%, rgba(34,65,65,.55), transparent 62%);}
+  .grain{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.4;mix-blend-mode:screen;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.91 0 0 0 0 0.88 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");}
+  .wrap{width:min(1160px,100% - 48px);margin:0 auto}
+
+  /* ---------- masthead ---------- */
+  .hero{padding:46px 0 0}
+  .hero-in{display:flex;align-items:flex-start;justify-content:space-between;gap:36px}
+  .hero-copy{max-width:780px}
+  .kicker{font:600 11px/1 var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--rose);margin:0 0 22px;display:flex;align-items:center;gap:12px}
+  .kicker::after{content:"";flex:1;height:1px;background:var(--line-2)}
+  .kdot{display:none}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(48px,8.4vw,100px);line-height:.92;letter-spacing:-.03em;margin:0 0 16px}
+  h1 em{font-style:italic;color:var(--rose)}
+  .dateline{font-family:var(--serif);font-style:italic;font-size:clamp(18px,2.2vw,25px);margin:0 0 18px;color:var(--ink)}
+  .dateline span{color:var(--rose);font-style:normal;padding:0 .25em}
+  .lede{font-family:var(--sans);font-size:14.5px;line-height:1.65;color:var(--muted);max-width:56ch;margin:0}
+  .ring-wrap{position:relative;width:150px;height:150px;flex:0 0 auto;margin-top:4px}
+  .ring{width:100%;height:100%;transform:rotate(-90deg);display:block}
+  .ring-track{fill:none;stroke:rgba(236,233,225,.12);stroke-width:8}
+  .ring-val{fill:none;stroke:url(#ringGrad);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.22,.8,.3,1)}
+  .ring-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .ring-center b{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1;display:block}
+  .ring-center span{font:600 8.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:8px;display:block}
+
+  /* ---------- teal stat band ---------- */
+  .hero-band{margin-top:36px;background:var(--teal);color:var(--ink)}
+  .band-in{display:flex;align-items:center;gap:22px 36px;flex-wrap:wrap;padding:20px 0}
+  .stat{display:flex;flex-direction:column;gap:5px}
+  .stat b{font-family:var(--serif);font-weight:400;font-size:40px;line-height:.9;color:var(--ink)}
+  .stat span{font:600 9.5px/1.2 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:rgba(236,233,225,.62)}
+  .countdown{display:inline-flex;align-items:center;gap:10px;padding:8px 18px 9px;border-radius:999px;border:1px solid rgba(195,179,136,.65);background:rgba(195,179,136,.16);color:var(--ink);line-height:1}
+  .cd-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(195,179,136,.5);animation:cdpulse 2.4s infinite;flex:0 0 auto}
+  .countdown b{font-family:var(--serif);font-weight:400;font-size:30px;color:var(--gold);line-height:1}
+  .countdown span{font:600 10px/1.35 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(236,233,225,.72)}
+  .countdown.soon{border-color:rgba(226,182,189,.85);background:rgba(126,80,88,.55)}
+  .countdown.soon b{color:#F2CDD2}
+  .countdown.today{border-color:rgba(236,233,225,.75);background:rgba(236,233,225,.14)}
+  .countdown.today b{color:var(--ink)}
+  .countdown.past{opacity:.55}
+  @keyframes cdpulse{0%{box-shadow:0 0 0 0 rgba(195,179,136,.5)}70%{box-shadow:0 0 0 8px rgba(195,179,136,0)}100%{box-shadow:0 0 0 0 rgba(195,179,136,0)}}
+  .bar{flex:1 1 180px;min-width:140px;height:2px;background:rgba(236,233,225,.22);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .6s cubic-bezier(.22,.8,.3,1)}
+
+  /* ---------- sticky rail ---------- */
+  .weekrail{position:sticky;top:0;z-index:40;background:rgba(22,25,29,.93);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-2)}
+  .rail-wrap{display:flex;align-items:center;gap:14px}
+  .rail-in{display:flex;gap:0;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+  .rail-in::-webkit-scrollbar{display:none}
+  .wp{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 16px 14px;border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap;flex:0 0 auto;text-align:left;transition:background .18s,color .18s}
+  .wp b{font:600 9px/1 var(--mono);letter-spacing:.18em;color:var(--rose)}
+  .wp span{font-family:var(--serif);font-size:15px}
+  .wp i{position:absolute;left:16px;right:16px;bottom:6px;height:2px;background:rgba(236,233,225,.14)}
+  .wp i::after{content:"";display:block;height:100%;width:var(--p,0%);background:var(--gold);transition:width .4s}
+  .wp:hover{background:rgba(236,233,225,.05)}
+  .wp.active{background:var(--ink);color:var(--paper)}
+  .wp.active b{color:var(--gold-deep)}
+  .wp.active i{background:rgba(22,25,29,.22)}
+  .wp.active i::after{background:var(--teal)}
+  .wp:focus-visible{outline:2px solid var(--rose);outline-offset:-2px}
+  .rail-cd{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:5px;padding:7px 13px 8px;border:1px solid var(--gold-deep);background:rgba(195,179,136,.22);color:var(--ink);line-height:1;white-space:nowrap;border-radius:999px}
+  .rail-cd b{font-family:var(--serif);font-weight:400;font-size:21px;line-height:1}
+  .rail-cd em{font:600 8.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-style:normal}
+  .rail-cd .cd-short{display:none}
+  .rail-cd.soon{border-color:var(--rose);background:rgba(126,80,88,.4)}
+  .rail-cd.today{border-color:var(--mint);background:rgba(116,176,166,.18)}
+  .rail-cd.past{opacity:.5}
+  .rail-theme{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:transparent;color:var(--ink);border-radius:999px;padding:8px 13px;font-family:var(--sans);font-size:11.5px;cursor:pointer;transition:border-color .2s,background .2s;white-space:nowrap}
+  .rail-theme::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ink);flex:0 0 auto}
+  .rail-theme:hover{border-color:var(--ink)}
+  .rail-theme:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+
+  /* ---------- up next ---------- */
+  .upnext{margin:30px 0 4px}
+  .un{position:relative;display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:26px 30px;background:var(--teal);color:var(--ink)}
+  .un-main{flex:1 1 260px}
+  .un-label{font:600 10px/1 var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+  .un-text{font-family:var(--serif);font-size:clamp(22px,2.8vw,34px);line-height:1.12;letter-spacing:-.01em}
+  .un-meta{display:flex;align-items:center;gap:9px;color:rgba(236,233,225,.66);font-family:var(--sans);font-size:12.5px;margin-top:12px;flex-wrap:wrap}
+  .un-meta .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:0 0 auto}
+  .un-btn{border:1px solid var(--gold);background:var(--gold);color:var(--on-gold);border-radius:999px;padding:12px 24px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;transition:background .2s}
+  .un-btn:hover{background:#D2C29D}
+  .un-pending{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-family:var(--sans);font-size:12.5px;color:#E3B7BD}
+  .un-pending button{border:1px solid rgba(227,183,189,.6);background:transparent;color:var(--ink);border-radius:999px;padding:5px 14px;font-size:12px;cursor:pointer;font-family:var(--sans)}
+  .un-pending button:hover{background:rgba(227,183,189,.18)}
+  .un.allclear .un-label{color:var(--gold)}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:26px 0 0}
+  .search{position:relative;flex:1 1 240px;min-width:200px}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round}
+  .search input{width:100%;padding:11px 14px 11px 38px;border:1px solid var(--line-2);border-radius:0;background:transparent;color:var(--ink);font-family:var(--sans);font-size:14px;outline:none;transition:border-color .2s}
+  .search input::placeholder{color:var(--faint)}
+  .search input:focus{border-color:var(--ink)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font-family:var(--sans);font-size:12.5px;cursor:pointer;transition:.18s}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .chip:hover{color:var(--ink);border-color:var(--ink)}
+  .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .chip.on .dot{background:var(--paper)}
+  .chip:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+  .toggle{display:inline-flex;align-items:center;gap:9px;font-family:var(--sans);font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none;padding:8px 4px;position:relative}
+  .toggle input{position:absolute;opacity:0;width:1px;height:1px}
+  .tg{width:34px;height:18px;border-radius:99px;background:rgba(236,233,225,.18);position:relative;transition:background .2s;flex:0 0 auto}
+  .tg::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:left .2s}
+  .toggle input:checked + .tg{background:rgba(195,179,136,.4)}
+  .toggle input:checked + .tg::after{left:18px;background:var(--gold)}
+  .toggle input:focus-visible + .tg{outline:2px solid var(--rose);outline-offset:2px}
+
+  /* ---------- blocks ---------- */
+  .week{padding:70px 0 0;scroll-margin-top:70px}
+  .week-head{display:flex;align-items:flex-end;gap:10px 24px;flex-wrap:wrap;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+  .week-num{font:600 10.5px/1 var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--rose);padding-bottom:8px}
+  .week-head h2{font-family:var(--serif);font-weight:400;font-size:clamp(32px,4.4vw,50px);line-height:.95;letter-spacing:-.02em;margin:0}
+  .week-prog{margin-left:auto;display:flex;align-items:center;gap:14px;padding-bottom:8px}
+  .week-prog span{font:600 10.5px/1 var(--mono);letter-spacing:.12em;color:var(--ink)}
+  .week-prog .wleft{text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+  .week-prog .wleft.now{color:var(--rose)}
+  .week-prog .wleft.past{color:var(--faint)}
+  .wbar{width:110px;height:2px;background:rgba(236,233,225,.16);overflow:hidden}
+  .wbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .5s}
+
+  /* ---------- days as ledger rows ---------- */
+  .days{display:block}
+  .day{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 30px;padding:20px 18px;margin:0 -18px;border-bottom:1px solid var(--line);position:relative}
+  .day-head{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+  .date{display:flex;align-items:baseline;gap:9px}
+  .dow{font:600 10px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .dnum{font-family:var(--serif);font-size:42px;line-height:.85;letter-spacing:-.02em}
+  .dmon{font:600 10px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .day.range .dnum{font-size:26px;letter-spacing:-.01em}
+  .day-badge{font:600 9.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .day.complete .day-badge{color:var(--mint)}
+  .day.pending .day-badge{color:var(--rose)}
+  .day.pending .dnum{color:var(--rose)}
+  .day.today{background:linear-gradient(90deg,rgba(195,179,136,.2),rgba(195,179,136,.02) 72%)}
+  .day.today .day-badge{background:var(--gold);color:var(--on-gold);padding:5px 8px}
+  .day.today .dnum{color:var(--gold)}
+  .day.flash{animation:dayflash 1.4s ease}
+  @keyframes dayflash{0%{background:rgba(195,179,136,.6)}100%{background:transparent}}
+  .tli.flash{animation:taskflash 1.2s ease}
+  @keyframes taskflash{0%{background:rgba(195,179,136,.55)}100%{background:transparent}}
+  .tasks{list-style:none;margin:0;padding:0}
+  .task{display:flex;align-items:flex-start;gap:12px;padding:4px 0;cursor:pointer;position:relative}
+  .task input{position:absolute;opacity:0;width:1px;height:1px}
+  .task[data-subj="en"]{--sc:var(--en)}
+  .task[data-subj="sst"]{--sc:var(--sst)}
+  .task[data-subj="ict"]{--sc:var(--ict)}
+  .task[data-subj="gr"]{--sc:var(--gr)}
+  .task[data-subj="sci"]{--sc:var(--sci)}
+  .task[data-subj="rv"]{--sc:var(--rv)}
+  .task[data-subj="no"]{--sc:var(--no)}
+  .check{flex:0 0 auto;width:19px;height:19px;margin-top:3px;border:1.5px solid var(--line-2);display:grid;place-items:center;background:transparent;border-radius:2px;transition:border-color .15s,background .15s}
+  .check svg{width:13px;height:13px;fill:none;stroke:var(--paper);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.5);transition:opacity .15s,transform .15s}
+  .task:hover .check{border-color:var(--sc)}
+  .task input:checked + .check{background:var(--sc);border-color:var(--sc)}
+  .task input:checked + .check svg{opacity:1;transform:scale(1)}
+  .task input:focus-visible + .check{outline:2px solid var(--sc);outline-offset:2px}
+  .ttext{flex:1;font-family:var(--serif);font-size:16.5px;line-height:1.4}
+  .task input:checked ~ .ttext{color:var(--faint);text-decoration:line-through;text-decoration-thickness:1px}
+  .ttag{flex:0 0 auto;font:600 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--sc);padding-top:7px}
+  .task input:checked ~ .ttag{opacity:.55}
+  .day.dense .tasks{display:grid;grid-template-columns:1fr 1fr;column-gap:44px;align-content:start}
+
+  /* ---------- syllabus status ---------- */
+  .syllabus{padding:70px 0 0}
+  .syl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));border-top:1px solid var(--line-2);border-left:1px solid var(--line)}
+  .syl-card{padding:16px 18px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+  .syl-k{font:600 9.5px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .syl-v{font-family:var(--serif);font-size:15.5px;line-height:1.3}
+  .syl-card.ok .syl-k{color:var(--mint)}
+  .syl-card.warn .syl-k{color:var(--rose)}
+  .syl-card.mute .syl-v{color:var(--faint)}
+  .syl-note{font-family:var(--sans);color:var(--muted);font-size:13.5px;max-width:82ch;margin:18px 0 0}
+  .syl-facts{font:600 10.5px/1.8 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:12px 0 0}
+  .syl-facts b{color:var(--rose)}
+  .empty{font-family:var(--sans);color:var(--muted);text-align:center;padding:44px 0 10px;margin:0;font-size:14px}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:70px;border-top:2px solid var(--ink);padding:24px 0 56px}
+  .foot-in{display:flex;flex-direction:column;gap:18px}
+  .note{font-family:var(--sans);color:var(--muted);font-size:13px;max-width:84ch;margin:0;line-height:1.6}
+  .note b{color:var(--ink);font-weight:600}
+  .foot-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .reset{background:transparent;border:1px solid var(--line-2);color:var(--ink);border-radius:999px;padding:9px 18px;font-family:var(--sans);font-size:12.5px;cursor:pointer;transition:.2s}
+  .reset:hover{border-color:var(--rose);color:var(--rose)}
+  .reset:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+  .stamp{font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:0}
+
+  /* ---------- theme switch ---------- */
+  .hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:14px;flex:0 0 auto}
+  .theme-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:transparent;color:var(--ink);border-radius:999px;padding:8px 15px;font-family:var(--sans);font-size:12px;cursor:pointer;transition:border-color .2s,background .2s}
+  .theme-btn::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink);flex:0 0 auto}
+  .theme-btn:hover{border-color:var(--ink)}
+  .theme-btn:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+
+  /* ---------- light theme: warm cream page ---------- */
+  html[data-theme="light"]{
+    --paper:#ECE9E1;
+    --paper-2:#F4F1E9;
+    --ink:#16191D;
+    --teal:#224141;
+    --mint:#224141;
+    --rose:#7E5058;
+    --rose-deep:#7E5058;
+    --gold:#C3B388;
+    --gold-deep:#8A7440;
+    --on-gold:#16191D;
+    --muted:#5B6562;
+    --faint:#8D8A82;
+    --line:rgba(22,25,29,.15);
+    --line-2:rgba(22,25,29,.38);
+    --en:#224141;
+    --sst:#7E5058;
+    --ict:#46586A;
+    --gr:#8A7440;
+    --sci:#5C7A72;
+    --rv:#5B6562;
+    --no:#8D8A82;
+  }
+  html[data-theme="light"] body::before{background:
+    radial-gradient(900px 560px at 92% -14%, rgba(126,80,88,.16), transparent 62%),
+    radial-gradient(820px 520px at -8% 4%, rgba(195,179,136,.34), transparent 60%);}
+  html[data-theme="light"] .grain{opacity:.5;mix-blend-mode:normal;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.1 0 0 0 0 0.11 0 0 0 0.45 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");}
+  html[data-theme="light"] .ring-track{stroke:rgba(22,25,29,.14)}
+  html[data-theme="light"] .hero-band,
+  html[data-theme="light"] .stat b,
+  html[data-theme="light"] .countdown,
+  html[data-theme="light"] .countdown.today b,
+  html[data-theme="light"] .un{color:var(--paper)}
+  html[data-theme="light"] .weekrail{background:rgba(236,233,225,.93)}
+  html[data-theme="light"] .wp:hover{background:rgba(34,65,65,.07)}
+  html[data-theme="light"] .wp i{background:rgba(22,25,29,.14)}
+  html[data-theme="light"] .wp i::after{background:var(--teal)}
+  html[data-theme="light"] .wp.active b{color:var(--gold)}
+  html[data-theme="light"] .wp.active i{background:rgba(236,233,225,.25)}
+  html[data-theme="light"] .wp.active i::after{background:var(--gold)}
+  html[data-theme="light"] .rail-cd.soon{background:rgba(126,80,88,.16)}
+  html[data-theme="light"] .rail-cd.today{border-color:var(--teal);background:rgba(34,65,65,.16)}
+  html[data-theme="light"] .un-btn{color:var(--ink)}
+  html[data-theme="light"] .un-pending button{color:var(--paper)}
+  html[data-theme="light"] .tg{background:rgba(22,25,29,.16)}
+  html[data-theme="light"] .tg::after{background:var(--paper)}
+  html[data-theme="light"] .toggle input:checked + .tg{background:var(--teal)}
+  html[data-theme="light"] .wbar{background:rgba(22,25,29,.16)}
+  html[data-theme="light"] .wbar i{background:var(--teal)}
+  html[data-theme="light"] .day.complete .day-badge{color:var(--teal)}
+  html[data-theme="light"] .day.today{background:linear-gradient(90deg,rgba(195,179,136,.36),rgba(195,179,136,.05) 72%)}
+  html[data-theme="light"] .day.today .day-badge{background:var(--teal);color:var(--paper)}
+  html[data-theme="light"] .day.today .dnum{color:var(--teal)}
+  html[data-theme="light"] .syl-card.ok .syl-k{color:var(--teal)}
+
+  @media (max-width:960px){
+    .day.dense .tasks{display:block}
+  }
+  @media (max-width:700px){
+    .wrap{width:calc(100% - 32px)}
+    .hero{padding-top:28px}
+    .hero-in{flex-direction:column;gap:16px}
+    .hero-side{order:-1;align-self:flex-end;flex-direction:row-reverse;align-items:center;gap:12px}
+    .ring-wrap{width:92px;height:92px}
+    .ring-center b{font-size:22px}
+    .ring-center span{font-size:7.5px;margin-top:5px}
+    .band-in{gap:18px 26px;padding:16px 0}
+    .stat b{font-size:30px}
+    .countdown{padding:7px 14px 8px}
+    .countdown b{font-size:24px}
+    .rail-cd{padding:6px 10px 7px}
+    .rail-cd b{font-size:18px}
+    .rail-cd .cd-long{display:none}
+    .rail-cd .cd-short{display:inline}
+    .rail-theme{padding:9px 11px}
+    .rail-theme .th-label{display:none}
+    .wp{padding:10px 12px 12px}
+    .wp i{left:12px;right:12px}
+    .wp span{font-size:14px}
+    .un{padding:20px}
+    .week{padding-top:44px}
+    .week-prog{margin-left:0;width:100%}
+    .wbar{flex:1}
+    .day{grid-template-columns:1fr;gap:12px;padding:16px 12px;margin:0 -12px}
+    .day-head{flex-direction:row;align-items:baseline;justify-content:space-between;width:100%}
+    .date{gap:7px}
+    .dnum{font-size:32px}
+    .ttext{font-size:15.5px}
+    .syl-grid{grid-template-columns:1fr}
+    footer{margin-top:44px}
+  }
+  .skip{position:absolute;left:12px;top:-60px;z-index:120;background:var(--gold);color:var(--on-gold);font-family:var(--sans);font-size:13px;font-weight:600;padding:10px 15px;border-radius:8px;text-decoration:none}
+  .skip:focus{top:12px}
+  #plan{scroll-margin-top:92px}
+  #plan:focus{outline:none}
+  .empty p{margin:0}
+  .empty-clear{margin-top:14px;border:1px solid var(--line-2);background:transparent;color:var(--ink);border-radius:999px;padding:9px 16px;font-family:var(--sans);font-size:12.5px;cursor:pointer;transition:border-color .2s}
+  .empty-clear:hover{border-color:var(--ink)}
+  .empty-clear:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+  .wp[hidden]{display:none}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#plan">Skip to the plan</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="kicker"><span class="kdot"></span>Study Atlas · Winter 2026–27</p>
+      <h1>The Winter <em>Sprint</em></h1>
+      <p class="dateline">20 December 2026 <span>→</span> 1 February 2027</p>
+      <p class="lede">Seven blocks, 125 tasks, five subjects — English, SST, ICT, Grammar and Science. The December days come from the first planner; 1 January on follows the final plan. Tick what you finish — the page keeps your place.</p>
+    </div>
+    <div class="hero-side">
+      <button class="theme-btn" id="themeBtn" data-theme-toggle type="button" aria-pressed="false" data-light-label="Dark mode" data-dark-label="Light mode"><span class="th-label">Light mode</span></button>
+      <div class="ring-wrap" aria-hidden="true">
+        <svg class="ring" viewBox="0 0 132 132">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#C3B388" />
+              <stop offset="1" stop-color="#9C6B73" />
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="66" cy="66" r="56" />
+          <circle class="ring-val" id="ringVal" cx="66" cy="66" r="56" />
+        </svg>
+        <div class="ring-center"><b id="pct">0%</b><span>complete</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-band">
+    <div class="wrap band-in">
+      <div class="stat"><b id="doneN">0</b><span>of 125 done</span></div>
+      <div class="stat"><b id="leftN">0</b><span>left to tick</span></div>
+      <div class="stat"><b>7</b><span>blocks</span></div>
+      <div class="countdown" id="countdown"><i class="cd-dot" aria-hidden="true"></i><b id="cdNum">33</b><span id="cdText">days to 1 February 2027</span></div>
+      <div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="overallBar"></i></div>
+    </div>
+  </div>
+</header>
+
+<nav class="weekrail" aria-label="Jump to a block">
+  <div class="wrap rail-wrap">
+    <div class="rail-in" id="weekRail"></div>
+    <span class="rail-cd" id="railCd" title="Final deadline: 1 February 2027"><b id="railCdNum">33</b><em><span class="cd-long">days left</span><span class="cd-short">days</span></em></span>
+    <button class="rail-theme" id="railTheme" data-theme-toggle type="button" aria-pressed="false" aria-label="Switch between the dark and light page" data-light-label="Dark" data-dark-label="Light"><span class="th-label">Light</span></button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="upnext" id="upnext" aria-live="polite"></section>
+
+  <div class="controls">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <input id="search" type="search" placeholder="Find a task, chapter, poem or date…" aria-label="Search tasks by name or date" autocomplete="off" />
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by subject"></div>
+    <label class="toggle"><input type="checkbox" id="hideDone" /><span class="tg"></span>Hide completed</label>
+  </div>
+
+  <div id="plan" tabindex="-1"></div>
+  <div class="empty" id="emptyNote" hidden>
+    <p>Nothing matches that filter. Try another word, or switch the subject back to All.</p>
+    <button class="empty-clear" id="clearFilters" type="button">Clear filters</button>
+  </div>
+  <section class="syllabus" aria-labelledby="sylTitle">
+    <header class="week-head">
+      <span class="week-num">Syllabus</span>
+      <h2 id="sylTitle">Status &amp; pending</h2>
+    </header>
+    <div class="syl-grid">
+      <div class="syl-card ok"><span class="syl-k">Science</span><span class="syl-v">All 10 chapters scheduled by 10 January</span></div>
+      <div class="syl-card ok"><span class="syl-k">SST Part 1</span><span class="syl-v">Included chapters scheduled before Part 2</span></div>
+      <div class="syl-card ok"><span class="syl-k">SST Part 2 · Ch 3</span><span class="syl-v">Added</span></div>
+      <div class="syl-card warn"><span class="syl-k">SST Part 2 · Ch 1</span><span class="syl-v">Ongoing — not yet scheduled as a completed chapter</span></div>
+      <div class="syl-card mute"><span class="syl-k">SST Part 2 · Ch 2</span><span class="syl-v">Not taught</span></div>
+      <div class="syl-card ok"><span class="syl-k">English Poem 8</span><span class="syl-v">Added</span></div>
+      <div class="syl-card mute"><span class="syl-k">ICT Part A · Unit 5</span><span class="syl-v">Not taught</span></div>
+      <div class="syl-card mute"><span class="syl-k">ICT Part B · Unit 5</span><span class="syl-v">Not taught</span></div>
+    </div>
+    <p class="syl-note">The planner schedules the taught SST Part 2 chapters after Part 1. Chapter 1 remains pending until it is completed and ready to study. The untaught units and chapter are not counted as completed work.</p>
+    <p class="syl-facts">Final deadline <b>1 February 2027</b> · 10 Science chapters, 1–10 January · No study 18–20 January</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <p class="note"><b>Note.</b> For each Science chapter, cover every section, topic, activity, example, diagram, derivation, quick check and chapter-end question. Science chapter titles and page ranges come from your Science PDF.</p>
+    <div class="foot-row">
+      <button class="reset" id="resetBtn" type="button">Reset progress</button>
+      <p class="stamp">Study Atlas · build v17 · experimental · 1 Jan 2027, 16:28 IST</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- subjects ---------- */
+  const SUBJ = {
+    en:  { name:'English', color:'var(--en)' },
+    sst: { name:'SST',     color:'var(--sst)' },
+    ict: { name:'ICT',     color:'var(--ict)' },
+    gr:  { name:'Grammar', color:'var(--gr)' },
+    sci: { name:'Science', color:'var(--sci)' },
+    rv:  { name:'Review',  color:'var(--rv)' },
+    no:  { name:'Break',   color:'var(--no)' }
+  };
+
+  /* ---------- plan data (from the planner screenshot) ---------- */
+  const WEEKS = [
+    { label:'20–26 December', short:'20–26 Dec', days:[
+      { label:'Sun 20 Dec', iso:'2026-12-20', tasks:[
+        ['Grammar practice','gr',1],
+        ['English Poem 1: read and summarise','en',1],
+        ['English Poem 2: read and summarise','en',1]
+      ]},
+      { label:'Mon 21 Dec', iso:'2026-12-21', tasks:[
+        ['English Chapter 1: read and summarise','en',1],
+        ['English Chapter 1: classroom Q&A','en',1]
+      ]},
+      { label:'Tue 22 Dec', iso:'2026-12-22', tasks:[
+        ['Grammar practice','gr',1],
+        ['English Poem 3: read and summarise','en',1]
+      ]},
+      { label:'Wed 23 Dec', iso:'2026-12-23', tasks:[
+        ['SST Part 1 Ch 2: read class notes','sst',1],
+        ['SST Part 1 Ch 2: memorise class Q&A','sst',1]
+      ]},
+      { label:'Thu 24 Dec', iso:'2026-12-24', tasks:[
+        ['English Chapter 2: read and summarise','en',1],
+        ['English Chapter 2: classroom Q&A','en']
+      ]},
+      { label:'Fri 25 Dec', iso:'2026-12-25', tasks:[
+        ['ICT Part A Unit 1: read','ict'],
+        ['English Poem 4: read and summarise','en']
+      ]},
+      { label:'Sat 26 Dec', iso:'2026-12-26', tasks:[
+        ['SST Part 1 Ch 3: read NCERT','sst'],
+        ['SST Part 1 Ch 3: memorise class Q&A','sst']
+      ]}
+    ]},
+    { label:'27–31 December', short:'27–31 Dec', days:[
+      { label:'Sun 27 Dec', iso:'2026-12-27', tasks:[
+        ['SST Part 1 Ch 2: practise self-made questions','sst',1],
+        ['SST Part 1 Ch 3: practise self-made questions','sst'],
+        ['ICT Part A Unit 1: memorise questions','ict',1],
+        ['English Poem 1: classroom Q&A','en',1],
+        ['Grammar practice','gr',1]
+      ]},
+      { label:'Mon 28 Dec', iso:'2026-12-28', tasks:[
+        ['English Chapter 3: read and summarise','en'],
+        ['English Chapter 3: classroom Q&A','en',1]
+      ]},
+      { label:'Tue 29 Dec', iso:'2026-12-29', tasks:[
+        ['Grammar practice','gr'],
+        ['ICT Part A Unit 2: read','ict',1]
+      ]},
+      { label:'Wed 30 Dec', iso:'2026-12-30', tasks:[
+        ['SST Part 1 Ch 4: read class notes','sst'],
+        ['SST Part 1 Ch 4: memorise class Q&A','sst']
+      ]},
+      { label:'Thu 31 Dec', iso:'2026-12-31', tasks:[
+        ['English Chapter 4: read and summarise','en'],
+        ['English Chapter 4: classroom Q&A','en']
+      ]}
+    ]},
+    { label:'1–10 January · Winter vacation', short:'1–10 Jan', days:[
+      { label:'Fri 1 Jan', iso:'2027-01-01', tasks:[
+        ['Grammar practice','gr'],
+        ['ICT Part A Unit 2: memorise questions','ict'],
+        ['SST Part 1 Ch 5: read NCERT','sst'],
+        ['SST Part 1 Ch 5: memorise class Q&A','sst'],
+        ['Science Ch 1: Measurement, pp. 4–8','sci']
+      ]},
+      { label:'Sat 2 Jan', iso:'2027-01-02', tasks:[
+        ['English Chapter 5: read and summarise','en'],
+        ['English Chapter 5: classroom Q&A','en'],
+        ['SST Part 1 Ch 5: practise self-made questions','sst'],
+        ['ICT Part A Unit 3: read','ict'],
+        ['Science Ch 2: Understanding Motion, pp. 9–14','sci']
+      ]},
+      { label:'Sun 3 Jan', iso:'2027-01-03', tasks:[
+        ['Grammar practice','gr'],
+        ['SST Part 1 Ch 6: read class notes','sst'],
+        ['SST Part 1 Ch 6: memorise class Q&A','sst'],
+        ['SST Part 1 Ch 6: practise self-made questions','sst'],
+        ['Science Ch 3: Newton’s Laws, pp. 15–24','sci']
+      ]},
+      { label:'Mon 4 Jan', iso:'2027-01-04', tasks:[
+        ['English Chapter 6: read and summarise','en'],
+        ['English Chapter 6: classroom Q&A','en'],
+        ['ICT Part A Unit 3: memorise questions','ict'],
+        ['ICT Part A Unit 4: read','ict'],
+        ['Science Ch 4: Advanced Simple Machines, pp. 25–29','sci']
+      ]},
+      { label:'Tue 5 Jan', iso:'2027-01-05', tasks:[
+        ['ICT Part A Unit 4: memorise questions','ict'],
+        ['SST Part 1 Ch 7: read class notes','sst'],
+        ['SST Part 1 Ch 7: memorise class Q&A','sst'],
+        ['SST Part 1 Ch 7: practise self-made questions','sst'],
+        ['Science Ch 5: Work and Energy, pp. 30–33','sci']
+      ]},
+      { label:'Wed 6 Jan', iso:'2027-01-06', tasks:[
+        ['Grammar practice','gr'],
+        ['English Chapter 7: read and summarise','en'],
+        ['English Chapter 7: classroom Q&A','en'],
+        ['ICT Part B Unit 1: read','ict'],
+        ['Science Ch 6: Structure of Atom, pp. 34–41','sci']
+      ]},
+      { label:'Thu 7 Jan', iso:'2027-01-07', tasks:[
+        ['ICT Part B Unit 1: memorise questions','ict'],
+        ['SST Part 1 Ch 8: read NCERT','sst'],
+        ['SST Part 1 Ch 8: memorise class Q&A','sst'],
+        ['SST Part 1 Ch 8: practise self-made questions','sst'],
+        ['Science Ch 7: Chemical Bonding, pp. 42–48','sci']
+      ]},
+      { label:'Fri 8 Jan', iso:'2027-01-08', tasks:[
+        ['English Chapter 8: read and summarise','en'],
+        ['English Chapter 8: classroom Q&A','en'],
+        ['ICT Part B Unit 2: read','ict'],
+        ['ICT Part B Unit 2: memorise questions','ict'],
+        ['Science Ch 8: Mixtures and their Separation, pp. 49–53','sci']
+      ]},
+      { label:'Sat 9 Jan', iso:'2027-01-09', tasks:[
+        ['SST Part 1 Ch 9: read NCERT','sst'],
+        ['SST Part 1 Ch 9: memorise class Q&A','sst'],
+        ['SST Part 1 Ch 9: practise self-made questions','sst'],
+        ['SST Part 1 Ch 2: practise self-made questions','sst'],
+        ['Science Ch 9: Microscope and Microscopy, pp. 54–69','sci']
+      ]},
+      { label:'Sun 10 Jan', iso:'2027-01-10', tasks:[
+        ['Grammar practice','gr'],
+        ['English Poem 5: read and summarise','en'],
+        ['English Poem 5: classroom Q&A','en'],
+        ['English Poem 6: read and summarise','en'],
+        ['Science Ch 10: Biotechnology, pp. 69–85','sci']
+      ]}
+    ]},
+    { label:'11–17 January', short:'11–17 Jan', days:[
+      { label:'Mon 11 Jan', iso:'2027-01-11', tasks:[
+        ['English Poem 1: classroom Q&A','en'],
+        ['English Poem 2: classroom Q&A','en']
+      ]},
+      { label:'Tue 12 Jan', iso:'2027-01-12', tasks:[
+        ['Grammar practice','gr'],
+        ['SST Part 1 Ch 3: practise self-made questions','sst']
+      ]},
+      { label:'Wed 13 Jan', iso:'2027-01-13', tasks:[
+        ['SST Part 1 Ch 4: practise self-made questions','sst'],
+        ['English Poem 3: classroom Q&A','en']
+      ]},
+      { label:'Thu 14 Jan', iso:'2027-01-14', tasks:[
+        ['English Poem 4: classroom Q&A','en'],
+        ['SST Part 2 Ch 3: read NCERT','sst']
+      ]},
+      { label:'Fri 15 Jan', iso:'2027-01-15', tasks:[
+        ['SST Part 2 Ch 3: memorise class Q&A','sst'],
+        ['SST Part 2 Ch 3: practise self-made questions','sst']
+      ]},
+      { label:'Sat 16 Jan', iso:'2027-01-16', tasks:[
+        ['English Poem 6: classroom Q&A','en'],
+        ['English Poem 7: read and summarise','en']
+      ]},
+      { label:'Sun 17 Jan', iso:'2027-01-17', tasks:[
+        ['English Poem 7: classroom Q&A','en'],
+        ['SST Part 2 Ch 4: read NCERT','sst'],
+        ['SST Part 2 Ch 4: memorise class Q&A','sst'],
+        ['SST Part 2 Ch 4: practise self-made questions','sst'],
+        ['Grammar practice','gr']
+      ]}
+    ]},
+    { label:'18–24 January', short:'18–24 Jan', days:[
+      { label:'Mon 18 Jan', iso:'2027-01-18', tasks:[] },
+      { label:'Tue 19 Jan', iso:'2027-01-19', tasks:[] },
+      { label:'Wed 20 Jan', iso:'2027-01-20', tasks:[] },
+      { label:'Thu 21 Jan', iso:'2027-01-21', tasks:[
+        ['Grammar practice','gr'],
+        ['SST Part 2 Ch 5: read NCERT','sst']
+      ]},
+      { label:'Fri 22 Jan', iso:'2027-01-22', tasks:[
+        ['SST Part 2 Ch 5: memorise class Q&A','sst'],
+        ['SST Part 2 Ch 5: practise self-made questions','sst']
+      ]},
+      { label:'Sat 23 Jan', iso:'2027-01-23', tasks:[
+        ['SST Part 2 Ch 6: read NCERT','sst'],
+        ['SST Part 2 Ch 6: memorise class Q&A','sst']
+      ]},
+      { label:'Sun 24 Jan', iso:'2027-01-24', tasks:[
+        ['SST Part 2 Ch 6: practise self-made questions','sst'],
+        ['English Poem 8: read and summarise','en'],
+        ['English Poem 8: classroom Q&A','en'],
+        ['ICT Part B Unit 3: read','ict'],
+        ['Grammar practice','gr']
+      ]}
+    ]},
+    { label:'25–31 January', short:'25–31 Jan', days:[
+      { label:'Mon 25 Jan', iso:'2027-01-25', tasks:[
+        ['ICT Part B Unit 3: memorise questions','ict'],
+        ['ICT Part B Unit 4: read','ict']
+      ]},
+      { label:'Tue 26 Jan', iso:'2027-01-26', tasks:[
+        ['Grammar practice','gr'],
+        ['ICT Part B Unit 4: memorise questions','ict']
+      ]},
+      { label:'Wed 27 Jan', iso:'2027-01-27', tasks:[
+        ['English: revise Chapters 1–4','en'],
+        ['SST: revise Part 1','sst']
+      ]},
+      { label:'Thu 28 Jan', iso:'2027-01-28', tasks:[
+        ['English: revise Chapters 5–8','en'],
+        ['SST: revise Part 2','sst']
+      ]},
+      { label:'Fri 29 Jan', iso:'2027-01-29', tasks:[
+        ['ICT: revise Part A','ict'],
+        ['ICT: revise Part B','ict']
+      ]},
+      { label:'Sat 30 Jan', iso:'2027-01-30', tasks:[
+        ['Science: revise Chapters 1–5','sci'],
+        ['English: revise Poems 1–8','en']
+      ]},
+      { label:'Sun 31 Jan', iso:'2027-01-31', tasks:[
+        ['SST: practise mixed questions','sst'],
+        ['ICT: practise mixed questions','ict'],
+        ['Science: revise Chapters 6–10','sci'],
+        ['English: practise mixed questions','en'],
+        ['Grammar practice','gr']
+      ]}
+    ]},
+    { label:'1 February · Final day', short:'1 Feb', days:[
+      { label:'Mon 1 Feb', iso:'2027-02-01', tasks:[
+        ['Final review: difficult questions across subjects','rv'],
+        ['Finish any unfinished scheduled revision','rv']
+      ]}
+    ]}
+  ];
+
+  /* ---------- build the model ---------- */
+  const tasks = [], days = [], weeks = [];
+  WEEKS.forEach(function(w, wi){
+    const wk = { index:wi, label:w.label, short:w.short, days:[] };
+    w.days.forEach(function(d, di){
+      const day = { id: wi + '-' + di, week: wi, label:d.label, iso:d.iso, tasks:[] };
+      d.tasks.forEach(function(t, ti){
+        const task = { id: d.iso + '-' + ti, text:t[0], subj:t[1], initialDone: !!t[2], day: day.id, week: wi, dayLabel: d.label };
+        tasks.push(task); day.tasks.push(task);
+      });
+      days.push(day); wk.days.push(day);
+    });
+    weeks.push(wk);
+  });
+  const TOTAL = tasks.length;
+
+  /* ---------- state ---------- */
+  const KEY = 'study-atlas-exp-v3';
+  const initialDone = tasks.filter(function(t){ return t.initialDone; }).map(function(t){ return t.id; });
+  const validIds = new Set(tasks.map(function(t){ return t.id; }));
+
+  /* ---------- cloud sync (Supabase) ---------- */
+  const SYNC_URL = 'https://ziikdvwbncdcxmwlmsqd.supabase.co/rest/v1/progress';
+  const SYNC_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppaWtkdndibmNkY3htd2xtc3FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MTU2MzgsImV4cCI6MjExNDE5MTYzOH0.O1SE-0T6T_P2-UH1PmrQuC2nvDtTniXj9-CB8-Io4H0';
+  const SYNC_ROW = 'study-atlas-exp';
+  const SYNC_HEADERS = { 'apikey': SYNC_KEY, 'Authorization': 'Bearer ' + SYNC_KEY, 'Content-Type': 'application/json' };
+  const STAMP_KEY = 'study-atlas-exp-stamp';
+  let pushTimer = null;
+  let cloudStamp = 0;      // newest `updated` stamp seen on the server
+  let cloudReady = false;  // the first read of the row has succeeded
+  let pushWanted = false;  // local changes not sent yet
+  const pendingEdits = new Map(); // ticks made before the first read: id -> true / false
+
+  function localStamp(){ try { return +(localStorage.getItem(STAMP_KEY) || 0); } catch (e) { return 0; } }
+  function setLocalStamp(v){ try { localStorage.setItem(STAMP_KEY, String(v)); } catch (e) {} }
+
+  function applyDone(next){
+    done = new Set(next);
+    try { localStorage.setItem(KEY, JSON.stringify(Array.from(done))); } catch (e) {}
+    paintBoxes();
+    sync();
+    applyFilters();
+    renderUpNext();
+  }
+
+  function sendCloud(keepalive){
+    pushWanted = false;
+    fetch(SYNC_URL, {
+      method: 'POST',
+      keepalive: !!keepalive,
+      headers: Object.assign({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }, SYNC_HEADERS),
+      body: JSON.stringify([{ id: SYNC_ROW, done: Array.from(done), updated: localStamp() }])
+    }).catch(function(){});
+  }
+
+  function pushCloud(){
+    pushWanted = true;
+    if (!cloudReady) return; // wait for the first read: an empty device must never overwrite the row
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function(){ sendCloud(false); }, 400);
+  }
+
+  function flushCloud(){
+    if (!pushWanted || !cloudReady) return;
+    clearTimeout(pushTimer);
+    sendCloud(true);
+  }
+
+  function pullCloud(){
+    fetch(SYNC_URL + '?id=eq.' + SYNC_ROW + '&select=done,updated', { headers: SYNC_HEADERS, cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(rows){
+        if (!Array.isArray(rows)) return; // a failed read says nothing about the cloud: keep the local state
+        const row = rows[0];
+        if (!row) {
+          cloudReady = true;
+          setLocalStamp(Math.max(Date.now(), cloudStamp + 1));
+          sendCloud(false);
+          return;
+        }
+        cloudReady = true;
+        const rStamp = +row.updated || 0;
+        if (rStamp > cloudStamp) cloudStamp = rStamp;
+        if (rStamp > localStamp()) {
+          const remote = (row.done || []).filter(function(id){ return validIds.has(id); });
+          applyDone(remote);
+          setLocalStamp(rStamp);
+        }
+        if (pendingEdits.size) {
+          pendingEdits.forEach(function(on, id){ if (on) done.add(id); else done.delete(id); });
+          pendingEdits.clear();
+          save();
+        } else if (localStamp() > rStamp) {
+          pushCloud();
+        }
+      })
+      .catch(function(){});
+  }
+
+  // older versions stored ids as block-day-task; map them onto the date-based ids
+  const V2_DAYS = [
+    ['2027-01-01','2027-01-02','2027-01-03','2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08','2027-01-09','2027-01-10'],
+    ['2027-01-11','2027-01-12','2027-01-13','2027-01-14','2027-01-15','2027-01-16','2027-01-17'],
+    ['2027-01-18','2027-01-19','2027-01-20','2027-01-21','2027-01-22','2027-01-23','2027-01-24'],
+    ['2027-01-25','2027-01-26','2027-01-27','2027-01-28','2027-01-29','2027-01-30','2027-01-31'],
+    ['2027-02-01']
+  ];
+  const V1_DAYS = [
+    ['2026-12-20','2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26'],
+    ['2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31']
+  ];
+
+  function readList(key){
+    try {
+      const raw = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(raw) ? raw : null;
+    } catch (e) { return null; }
+  }
+  function migrate(key, table){
+    const list = readList(key);
+    const out = [];
+    if (!list) return out;
+    list.forEach(function(id){
+      const p = String(id).split('-');
+      const row = table[+p[0]];
+      const iso = row && row[+p[1]];
+      if (iso) out.push(iso + '-' + p[2]);
+    });
+    return out;
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(Array.from(done))); } catch (e) {}
+    setLocalStamp(Math.max(Date.now(), cloudStamp + 1));
+    pushCloud();
+  }
+
+  let done;
+  const stored = readList(KEY);
+  if (stored) {
+    done = new Set(stored.filter(function(id){ return validIds.has(id); }));
+    if (!localStamp()) setLocalStamp(Date.now());
+  } else {
+    const carried = migrate('study-atlas-exp-v2', V2_DAYS)
+      .concat(migrate('study-atlas-exp-v1', V1_DAYS))
+      .filter(function(id){ return validIds.has(id); });
+    if (carried.length) { done = new Set(carried); save(); }
+    else done = new Set(initialDone);
+  }
+
+  function isoToday(){
+    const n = new Date();
+    return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+  }
+  let todayISO = isoToday();
+
+  /* ---------- countdown to the final deadline ---------- */
+  const DEADLINE = new Date(2027, 1, 1, 0, 0, 0, 0);
+  const DAY_MS = 86400000;
+
+  function renderCountdown(){
+    const cd = document.getElementById('countdown');
+    const numEl = document.getElementById('cdNum');
+    const txtEl = document.getElementById('cdText');
+    const t = new Date();
+    t.setHours(0, 0, 0, 0);
+    const days = Math.round((DEADLINE - t) / DAY_MS);
+    cd.classList.toggle('soon', days > 0 && days <= 7);
+    cd.classList.toggle('today', days === 0);
+    cd.classList.toggle('past', days < 0);
+    if (days > 0) {
+      numEl.textContent = days;
+      txtEl.textContent = (days === 1 ? 'day' : 'days') + ' to 1 February 2027';
+    } else if (days === 0) {
+      numEl.textContent = '0';
+      txtEl.textContent = 'days left \u2014 today is the final day';
+    } else {
+      const past = Math.abs(days);
+      numEl.textContent = past;
+      txtEl.textContent = (past === 1 ? 'day' : 'days') + ' past 1 February 2027';
+    }
+
+    const railCd = document.getElementById('railCd');
+    const railNum = document.getElementById('railCdNum');
+    const railLong = railCd.querySelector('.cd-long');
+    const railShort = railCd.querySelector('.cd-short');
+    railCd.classList.toggle('soon', days > 0 && days <= 7);
+    railCd.classList.toggle('today', days === 0);
+    railCd.classList.toggle('past', days < 0);
+    railNum.textContent = days > 0 ? days : (days === 0 ? '0' : Math.abs(days));
+    railLong.textContent = days > 0 ? (days === 1 ? 'day left' : 'days left') : (days === 0 ? 'today' : 'days past');
+    railShort.textContent = days > 0 ? (days === 1 ? 'day' : 'days') : (days === 0 ? 'today' : 'past');
+  }
+
+  function dayTick(){
+    renderCountdown();
+    const t = isoToday();
+    if (t !== todayISO) { todayISO = t; sync(); renderUpNext(); }
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c];
+    });
+  }
+  function parseDay(label){
+    const p = label.split(' ');
+    if (p.length === 3) return { dow:p[0], num:p[1], mon:p[2], range:false };
+    return { dow:'', num:p[0], mon:p[1], range:true };
+  }
+
+  /* ---------- render the plan ---------- */
+  const planEl = document.getElementById('plan');
+  planEl.innerHTML = weeks.map(function(w){
+    const daysHTML = w.days.map(function(d){
+      const pd = parseDay(d.label);
+      const rows = d.tasks.length ? d.tasks.map(function(t){
+        return '<li class="tli">' +
+          '<label class="task" data-subj="' + t.subj + '" data-id="' + t.id + '">' +
+            '<input type="checkbox" autocomplete="off" data-id="' + t.id + '"' + (done.has(t.id) ? ' checked' : '') + ' aria-label="' + esc(t.text) + ' — ' + esc(d.label) + '">' +
+            '<span class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.6"/></svg></span>' +
+            '<span class="ttext">' + esc(t.text) + '</span>' +
+            '<span class="ttag">' + SUBJ[t.subj].name + '</span>' +
+          '</label></li>';
+      }).join('') : '<li class="tli rest"><span class="ttext">No study</span></li>';
+      return '<article class="day' + (pd.range ? ' range' : '') + (d.tasks.length >= 4 ? ' dense' : '') + '" id="day-' + d.id + '" data-day="' + d.id + '">' +
+        '<header class="day-head">' +
+          '<div class="date">' + (pd.dow ? '<span class="dow">' + pd.dow + '</span>' : '') +
+            '<span class="dnum">' + pd.num + '</span><span class="dmon">' + pd.mon + '</span></div>' +
+          '<span class="day-badge"></span>' +
+        '</header>' +
+        '<ul class="tasks">' + rows + '</ul>' +
+      '</article>';
+    }).join('');
+    return '<section class="week" id="week-' + w.index + '" data-week="' + w.index + '">' +
+      '<header class="week-head">' +
+        '<span class="week-num">Block ' + String(w.index + 1).padStart(2, '0') + ' · ' + w.days.length + (w.days.length === 1 ? ' day' : ' days') + '</span>' +
+        '<h2>' + w.label + '</h2>' +
+        '<div class="week-prog"><span class="wleft" data-weekleft="' + w.index + '"></span><div class="wbar"><i data-weekbar="' + w.index + '"></i></div>' +
+          '<span data-weekcount="' + w.index + '"></span></div>' +
+      '</header>' +
+      '<div class="days">' + daysHTML + '</div>' +
+    '</section>';
+  }).join('');
+
+  /* ---------- week rail ---------- */
+  const railEl = document.getElementById('weekRail');
+  railEl.innerHTML = weeks.map(function(w){
+    return '<button class="wp" type="button" data-go="' + w.index + '">' +
+      '<b>B' + (w.index + 1) + '</b><span>' + w.short + '</span>' +
+      '<i data-wpbar="' + w.index + '"></i></button>';
+  }).join('');
+  railEl.addEventListener('click', function(e){
+    const btn = e.target.closest('[data-go]');
+    if (!btn) return;
+    const target = document.getElementById('week-' + btn.dataset.go);
+    if (target) target.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+
+  /* ---------- subject chips ---------- */
+  const chipsEl = document.getElementById('chips');
+  const CHIPS = [
+    ['all', 'All', null],
+    ['en', 'English', 'var(--en)'],
+    ['sst', 'SST', 'var(--sst)'],
+    ['ict', 'ICT', 'var(--ict)'],
+    ['gr', 'Grammar', 'var(--gr)'],
+    ['sci', 'Science', 'var(--sci)']
+  ];
+  chipsEl.innerHTML = CHIPS.map(function(c){
+    return '<button class="chip' + (c[0] === 'all' ? ' on' : '') + '" type="button" data-filter="' + c[0] + '" aria-pressed="' + (c[0] === 'all') + '">' +
+      (c[2] ? '<span class="dot" style="background:' + c[2] + '"></span>' : '') + c[1] + '</button>';
+  }).join('');
+
+  /* ---------- row lookup ---------- */
+  const rowMap = new Map();
+  document.querySelectorAll('.task').forEach(function(el){
+    const task = tasks.find(function(t){ return t.id === el.dataset.id; });
+    rowMap.set(el.dataset.id, { task:task, li:el.closest('.tli'), input:el.querySelector('input') });
+  });
+
+  /* ---------- sync everything from state ---------- */
+  const ringVal = document.getElementById('ringVal');
+  const RING_C = 2 * Math.PI * 56;
+  ringVal.style.strokeDasharray = RING_C;
+
+  function paintBoxes(){
+    rowMap.forEach(function(r, id){ if (r.input) r.input.checked = done.has(id); });
+  }
+
+  function sync(){
+    paintBoxes();
+    const doneN = tasks.filter(function(t){ return done.has(t.id); }).length;
+    const pct = Math.round(doneN / TOTAL * 100);
+    document.getElementById('doneN').textContent = doneN;
+    document.getElementById('leftN').textContent = TOTAL - doneN;
+    document.getElementById('pct').textContent = pct + '%';
+    ringVal.style.strokeDashoffset = RING_C * (1 - doneN / TOTAL);
+    const bar = document.getElementById('overallBar');
+    bar.style.width = (doneN / TOTAL * 100) + '%';
+    bar.parentElement.setAttribute('aria-valuenow', pct);
+
+    weeks.forEach(function(w){
+      const wt = w.days.reduce(function(a, d){ return a.concat(d.tasks); }, []);
+      const wd = wt.filter(function(t){ return done.has(t.id); }).length;
+      const p = wt.length ? (wd / wt.length * 100) : 0;
+      document.querySelector('[data-weekbar="' + w.index + '"]').style.width = p + '%';
+      document.querySelector('[data-weekcount="' + w.index + '"]').textContent = wd + ' / ' + wt.length;
+      document.querySelector('[data-wpbar="' + w.index + '"]').style.setProperty('--p', p + '%');
+
+      const firstIso = w.days[0].iso, lastIso = w.days[w.days.length - 1].iso;
+      const leftEl = document.querySelector('[data-weekleft="' + w.index + '"]');
+      let leftText, leftCls = '';
+      if (todayISO > lastIso) { leftText = 'ended'; leftCls = 'past'; }
+      else if (todayISO < firstIso) {
+        const n = Math.round((Date.parse(firstIso) - Date.parse(todayISO)) / DAY_MS);
+        leftText = n === 1 ? 'starts tomorrow' : 'starts in ' + n + ' days';
+      } else {
+        const n = Math.round((Date.parse(lastIso) - Date.parse(todayISO)) / DAY_MS);
+        leftText = n === 0 ? 'last day' : (n + (n === 1 ? ' day left' : ' days left'));
+        leftCls = 'now';
+      }
+      leftEl.textContent = leftText;
+      leftEl.className = 'wleft' + (leftCls ? ' ' + leftCls : '');
+    });
+
+    days.forEach(function(d){
+      const el = document.getElementById('day-' + d.id);
+      const dd = d.tasks.filter(function(t){ return done.has(t.id); }).length;
+      const all = d.tasks.length > 0 && dd === d.tasks.length;
+      const isToday = d.iso === todayISO;
+      const pendingN = d.tasks.filter(function(t){ return t.subj !== 'no' && !done.has(t.id); }).length;
+      const isPending = d.iso < todayISO && pendingN > 0;
+      el.classList.toggle('complete', all);
+      el.classList.toggle('today', isToday);
+      el.classList.toggle('pending', isPending);
+      let label;
+      if (!d.tasks.length) label = 'no study';
+      else if (isPending) label = pendingN + ' pending';
+      else if (all) label = isToday ? 'Today · complete' : 'Complete';
+      else label = isToday ? ('Today · ' + dd + '/' + d.tasks.length) : (dd + '/' + d.tasks.length);
+      el.querySelector('.day-badge').textContent = label;
+    });
+  }
+
+  /* ---------- up next ---------- */
+  const upEl = document.getElementById('upnext');
+
+  function renderUpNext(){
+    const undone = tasks.filter(function(t){ return !done.has(t.id); });
+    if (!undone.length) {
+      upEl.innerHTML = '<div class="un allclear"><div class="un-main">' +
+        '<div class="un-label">All clear</div>' +
+        '<div class="un-text">Every one of the ' + TOTAL + ' tasks is ticked.</div>' +
+        '<div class="un-meta">Rest well — then run the final review once more.</div>' +
+      '</div></div>';
+      return;
+    }
+    let pick = null;
+    for (let i = 0; i < undone.length; i++) {
+      const d = days.find(function(x){ return x.id === undone[i].day; });
+      if (d && d.iso >= todayISO) { pick = undone[i]; break; }
+    }
+    if (!pick) pick = undone[0];
+    const day = days.find(function(x){ return x.id === pick.day; });
+    const pendDays = days.filter(function(d){
+      return d.iso < todayISO && d.tasks.some(function(t){ return t.subj !== 'no' && !done.has(t.id); });
+    });
+    let pendTasks = 0;
+    pendDays.forEach(function(d){
+      pendTasks += d.tasks.filter(function(t){ return t.subj !== 'no' && !done.has(t.id); }).length;
+    });
+    const pendHTML = pendDays.length
+      ? '<div class="un-pending"><span>' + pendTasks + ' task' + (pendTasks === 1 ? '' : 's') +
+        ' still pending on ' + pendDays.length + ' past day' + (pendDays.length === 1 ? '' : 's') + '</span>' +
+        '<button type="button" data-jumpday="' + pendDays[0].id + '">Catch up</button></div>'
+      : '';
+    upEl.innerHTML = '<div class="un">' +
+      '<div class="un-main">' +
+        '<div class="un-label">Up next</div>' +
+        '<div class="un-text">' + esc(pick.text) + '</div>' +
+        '<div class="un-meta"><span class="dot" style="background:' + SUBJ[pick.subj].color + '"></span>' +
+          day.label + ' · Block ' + (pick.week + 1) + ' · ' + SUBJ[pick.subj].name + '</div>' +
+        pendHTML +
+      '</div>' +
+      '<button class="un-btn" type="button" data-jump="' + pick.id + '">Show me</button>' +
+    '</div>';
+  }
+
+  /* ---------- filters ---------- */
+  const state = { filter:'all', q:'', hideDone:false };
+
+  function queryRe(q){
+    const parts = q.split(/\s+/).filter(Boolean).map(function(tok){
+      return tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    });
+    return parts.length ? new RegExp('(?:^|[^a-z0-9])' + parts.join('\\s+')) : null;
+  }
+
+  function applyFilters(){
+    const q = state.q.trim().toLowerCase();
+    const re = queryRe(q);
+    let shown = 0;
+    tasks.forEach(function(t){
+      const r = rowMap.get(t.id);
+      const match = (state.filter === 'all' || t.subj === state.filter) &&
+        (!re || re.test((t.text + ' ' + t.dayLabel).toLowerCase())) &&
+        (!state.hideDone || !done.has(t.id));
+      r.li.hidden = !match;
+      if (match) shown++;
+    });
+    days.forEach(function(d){
+      const any = d.tasks.length === 0 || d.tasks.some(function(t){ return !rowMap.get(t.id).li.hidden; });
+      document.getElementById('day-' + d.id).hidden = !any;
+    });
+    weeks.forEach(function(w){
+      const any = w.days.some(function(d){ return !document.getElementById('day-' + d.id).hidden; });
+      document.getElementById('week-' + w.index).hidden = !any;
+      const pill = railEl.querySelector('[data-go="' + w.index + '"]');
+      if (pill) pill.hidden = !any;
+    });
+    document.getElementById('emptyNote').hidden = shown > 0;
+  }
+
+  function clearFilters(){
+    state.filter = 'all'; state.q = ''; state.hideDone = false;
+    document.getElementById('search').value = '';
+    document.getElementById('hideDone').checked = false;
+    chipsEl.querySelectorAll('.chip').forEach(function(c){
+      const on = c.dataset.filter === 'all';
+      c.classList.toggle('on', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    applyFilters();
+  }
+
+  /* ---------- events ---------- */
+  planEl.addEventListener('change', function(e){
+    const cb = e.target.closest('input[type="checkbox"]');
+    if (!cb) return;
+    if (cb.checked) done.add(cb.dataset.id); else done.delete(cb.dataset.id);
+    if (!cloudReady) pendingEdits.set(cb.dataset.id, cb.checked);
+    save();
+    sync();
+    applyFilters();
+    renderUpNext();
+  });
+
+  upEl.addEventListener('click', function(e){
+    const dayBtn = e.target.closest('[data-jumpday]');
+    if (dayBtn) {
+      const dayEl = document.getElementById('day-' + dayBtn.dataset.jumpday);
+      if (!dayEl) return;
+      if (dayEl.hidden) clearFilters();
+      dayEl.scrollIntoView({ behavior:'smooth', block:'center' });
+      dayEl.classList.remove('flash');
+      void dayEl.offsetWidth;
+      dayEl.classList.add('flash');
+      const openTask = dayEl.querySelector('.task input:not(:checked)');
+      if (openTask) openTask.focus({ preventScroll:true });
+      return;
+    }
+    const btn = e.target.closest('[data-jump]');
+    if (!btn) return;
+    const r = rowMap.get(btn.dataset.jump);
+    if (!r) return;
+    if (r.li.hidden) clearFilters();
+    const dayEl = r.li.closest('.day');
+    dayEl.scrollIntoView({ behavior:'smooth', block:'center' });
+    r.li.classList.remove('flash');
+    void r.li.offsetWidth;
+    r.li.classList.add('flash');
+    r.input.focus({ preventScroll:true });
+  });
+
+  const searchEl = document.getElementById('search');
+  searchEl.addEventListener('input', function(e){
+    state.q = e.target.value;
+    applyFilters();
+  });
+  searchEl.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && e.target.value) { e.target.value = ''; state.q = ''; applyFilters(); }
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    e.preventDefault();
+    searchEl.focus();
+  });
+
+  chipsEl.addEventListener('click', function(e){
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    state.filter = chip.dataset.filter;
+    chipsEl.querySelectorAll('.chip').forEach(function(c){
+      c.classList.toggle('on', c === chip);
+      c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+    });
+    applyFilters();
+  });
+
+  document.getElementById('hideDone').addEventListener('change', function(e){
+    state.hideDone = e.target.checked;
+    applyFilters();
+  });
+
+  document.getElementById('clearFilters').addEventListener('click', clearFilters);
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (!window.confirm('Reset every tick back to the starting plan (16 of 125 done)?')) return;
+    done = new Set(initialDone);
+    save();
+    rowMap.forEach(function(r, id){ r.input.checked = done.has(id); });
+    sync();
+    applyFilters();
+    renderUpNext();
+  });
+
+  /* ---------- scroll spy on the week rail ---------- */
+  const pills = Array.prototype.slice.call(railEl.querySelectorAll('.wp'));
+  let spyTick = false;
+
+  function spy(){
+    spyTick = false;
+    let current = -1;
+    weeks.forEach(function(w){
+      const el = document.getElementById('week-' + w.index);
+      if (el.hidden) return;
+      if (el.getBoundingClientRect().top <= 130) current = w.index;
+    });
+    if (current === -1) {
+      for (let i = 0; i < weeks.length; i++) {
+        if (!document.getElementById('week-' + i).hidden) { current = i; break; }
+      }
+    }
+    pills.forEach(function(p, i){
+      p.classList.toggle('active', i === current);
+      if (i === current) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
+    });
+    const p = pills[current];
+    if (p) {
+      const r = p.getBoundingClientRect();
+      const rr = railEl.getBoundingClientRect();
+      if (r.left < rr.left + 8 || r.right > rr.right - 8) {
+        railEl.scrollTo({ left: railEl.scrollLeft + (r.left - rr.left) - 16, behavior:'smooth' });
+      }
+    }
+  }
+  window.addEventListener('scroll', function(){
+    if (!spyTick) { spyTick = true; requestAnimationFrame(spy); }
+  }, { passive:true });
+
+  /* ---------- light / dark theme ---------- */
+  const THEME_KEY = 'study-atlas-exp-theme';
+  const themeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-theme-toggle]'));
+  function applyTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtns.forEach(function(b){
+      const lab = b.querySelector('.th-label');
+      if (lab) lab.textContent = t === 'light' ? b.dataset.lightLabel : b.dataset.darkLabel;
+      b.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#ECE9E1' : '#16191D');
+  }
+  let theme = 'dark';
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
+  } catch (e) {}
+  themeBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      theme = theme === 'light' ? 'dark' : 'light';
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+      applyTheme(theme);
+    });
+  });
+
+  /* ---------- boot ---------- */
+  applyTheme(theme);
+  sync();
+  renderUpNext();
+  renderCountdown();
+  applyFilters();
+  spy();
+  setInterval(dayTick, 60000);
+  pullCloud();
+  setInterval(pullCloud, 60000);
+
+  /* a browser can restore old checkbox states on reload or back — repaint them from state */
+  window.addEventListener('load', function(){ paintBoxes(); sync(); });
+  window.addEventListener('pageshow', function(){ paintBoxes(); sync(); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) { paintBoxes(); sync(); } });
+  window.addEventListener('pagehide', flushCloud);
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) flushCloud(); });
+  setTimeout(function(){ paintBoxes(); sync(); }, 300);
+})();
+</script>
+</body>
+</html>
