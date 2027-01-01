@@ -1,0 +1,138 @@
+name: Phase E - toast state through host.js and the v17 palette tokens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          p = 'host.js'
+          h = open(p, encoding='utf-8').read()
+          a = "'task_matches', 'task_visible', 'day_shown'];"
+          b = "'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done'];"
+          assert h.count(a) == 1
+          h = h.replace(a, b)
+          anchor = '  getSubjectTotal(k) {'
+          assert h.count(anchor) == 1
+          block = '''  /* ---------- toast + undo state (packed u64 owned by blood/toast.blood) ---------- */
+
+            showToast(taskIdx, on, dayDone) {
+              return this.e.toast_show(BigInt(taskIdx | 0), on ? 1n : 0n, dayDone ? 1n : 0n);
+            }
+
+            ageToast(packed, ms) {
+              return this.e.toast_age(packed, BigInt(ms | 0));
+            }
+
+            dismissToast(packed) {
+              return this.e.toast_dismiss(packed);
+            }
+
+            toastUndoTask(packed) {
+              return Number(this.e.toast_undo_task(packed));
+            }
+
+            toastUndoTo(packed) {
+              return this.e.toast_undo_to(packed) === 1n;
+            }
+
+            toastVisible(packed) {
+              return this.e.toast_visible(packed) === 1n;
+            }
+
+            toastTask(packed) {
+              return Number(this.e.toast_task(packed));
+            }
+
+            toastDayDone(packed) {
+              return this.e.toast_day_done(packed) === 1n;
+            }
+
+          '''
+          h = h.replace(anchor, block + anchor)
+          assert hashlib.sha256(h.encode('utf-8')).hexdigest() == '043fdac197e650a242051fd2e63a97d1f28c0edd0acb573f43c9d94600dafb85', 'host.js sha'
+          open(p, 'w', encoding='utf-8').write(h)
+          q = 'study-planner.html'
+          s = open(q, encoding='utf-8').read()
+          R = [
+          (r"""  :root{--bg:#16191D;--bg2:#1B1F25;--ink:#ECE9E1;--muted:#9AAAA5;--faint:#75847F;--line:rgba(236,233,225,.13);--line2:rgba(236,233,225,.30);--mint:#74B0A6;--gold:#C3B388;--rose:#C48892;--en:#ECE9E1;--sst:#C3B388;--ict:#93A7B0;--gr:#74B0A6;--sci:#C48892;--rv:#B3AB9C;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}""", r"""  :root{--paper:#16191D;--paper-2:#1B1F25;--ink:#ECE9E1;--teal:#224141;--mint:#74B0A6;--rose:#C48892;--rose-deep:#7E5058;--gold:#C3B388;--gold-deep:#8A7440;--on-gold:#16191D;--muted:#9AAAA5;--faint:#75847F;--line:rgba(236,233,225,.13);--line-2:rgba(236,233,225,.30);--en:#ECE9E1;--sst:#C3B388;--ict:#93A7B0;--gr:#74B0A6;--sci:#C48892;--rv:#B3AB9C;--no:#8D8A82;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}"""),
+          (r"""  html[data-theme="light"]{--bg:#ECE9E1;--bg2:#F4F1E9;--ink:#16191D;--muted:#5B6562;--faint:#8D8A82;--line:rgba(22,25,29,.15);--line2:rgba(22,25,29,.38);--mint:#224141;--gold:#C3B388;--rose:#7E5058;--en:#224141;--sst:#7E5058;--ict:#46586A;--gr:#8A7440;--sci:#5C7A72;--rv:#5B6562}""", r"""  html[data-theme="light"]{--paper:#ECE9E1;--paper-2:#F4F1E9;--ink:#16191D;--teal:#224141;--mint:#224141;--rose:#7E5058;--rose-deep:#7E5058;--gold:#C3B388;--gold-deep:#8A7440;--on-gold:#16191D;--muted:#5B6562;--faint:#8D8A82;--line:rgba(22,25,29,.15);--line-2:rgba(22,25,29,.38);--en:#224141;--sst:#7E5058;--ict:#46586A;--gr:#8A7440;--sci:#5C7A72;--rv:#5B6562;--no:#8D8A82}"""),
+          (r""".topbar{position:sticky;top:0;z-index:60;background:rgba(22,25,29,.86);""", r""".topbar{position:sticky;top:0;z-index:60;background:rgba(22,25,29,.93);"""),
+          (r"""  /* ---------- ticks, toast ---------- */
+            let toastTimer = null, toastUndo = null;
+            const toastEl = document.getElementById('toast'), toastMsgEl = document.getElementById('toastMsg'), toastUndoEl = document.getElementById('toastUndo');
+
+            function showToast(msg, undoFn){
+              toastMsgEl.textContent = msg;
+              toastUndo = undoFn || null;
+              toastUndoEl.hidden = !undoFn;
+              toastEl.hidden = false;
+              clearTimeout(toastTimer);
+              toastTimer = setTimeout(function(){ toastEl.hidden = true; toastUndo = null; }, 7000);
+            }
+            toastUndoEl.addEventListener('click', function(){
+              const fn = toastUndo;
+              toastEl.hidden = true; toastUndo = null;
+              if (fn) fn();
+            });""", r"""  /* ---------- ticks, toast (state owned by the Blood toast module) ---------- */
+            let toastTimer = null, toastPacked = 0, toastGen = 0;
+            const toastEl = document.getElementById('toast'), toastMsgEl = document.getElementById('toastMsg'), toastUndoEl = document.getElementById('toastUndo');
+
+            function showToast(msg, taskIdx, on, dayDone){
+              toastPacked = CORE.showToast(taskIdx, on, dayDone);
+              toastMsgEl.textContent = msg;
+              toastUndoEl.hidden = CORE.toastUndoTask(toastPacked) === 0;
+              toastEl.hidden = !CORE.toastVisible(toastPacked);
+              const gen = ++toastGen;
+              clearTimeout(toastTimer);
+              toastTimer = setTimeout(function(){
+                if (gen !== toastGen) return;
+                toastPacked = CORE.ageToast(toastPacked, 7000);
+                if (!CORE.toastVisible(toastPacked)) toastEl.hidden = true;
+              }, 7000);
+            }
+            toastUndoEl.addEventListener('click', function(){
+              const taskIdx = CORE.toastUndoTask(toastPacked);
+              if (!taskIdx) { toastEl.hidden = true; return; }
+              const target = CORE.toastUndoTo(toastPacked);
+              toastPacked = CORE.dismissToast(toastPacked);
+              toastGen++;
+              clearTimeout(toastTimer);
+              toastEl.hidden = true;
+              const task = tasks[taskIdx - 1];
+              if (task) setDone(task.id, target, true);
+            });"""),
+          (r"""      showToast('Day complete — ' + d.label, function(){ setDone(id, false, true); });
+              } else {
+                showToast((on ? 'Ticked: ' : 'Unticked: ') + t.text, function(){ setDone(id, !on, true); });""", r"""      showToast('Day complete — ' + d.label, t.idx, on, true);
+              } else {
+                showToast((on ? 'Ticked: ' : 'Unticked: ') + t.text, t.idx, on, false);"""),
+          (r"""showToast('Nothing pending — all clear', null);""", r"""showToast('Nothing pending — all clear', 999, false, false);"""),
+          (r"""showToast('Progress reset to the starting plan', null);""", r"""showToast('Progress reset to the starting plan', 999, false, false);"""),
+          ]
+          for old, new in R:
+              assert s.count(old) == 1, ('patch target missing', old[:40])
+              s = s.replace(old, new)
+          s = s.replace('var(--bg2)', 'var(--paper-2)').replace('var(--bg)', 'var(--paper)').replace('var(--line2)', 'var(--line-2)')
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == '03d7cb47d8ba5359f0961a3de29b13a60dfd47ff4a380c0af497da4e1eb6f7bd', 'html sha'
+          open(q, 'w', encoding='utf-8').write(s)
+          print('patched host.js and study-planner.html')
+
+          PY
+          git rm -q .github/workflows/phasee2.yml
+          git add host.js study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase E: toast and undo state through Blood, v17 colour tokens restored"
+          git push
