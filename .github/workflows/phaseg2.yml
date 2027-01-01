@@ -1,0 +1,169 @@
+name: Phase G - palette through host.js and the page
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          p = 'host.js'
+          h = open(p, encoding='utf-8').read()
+          a = "'route_resolve', 'route_valid', 'route_default'];"
+          b = "'route_resolve', 'route_valid', 'route_default', 'palette_count', 'palette_item', 'palette_next', 'palette_prev', 'palette_clamp', 'action_len', 'action_code'];"
+          assert h.count(a) == 1
+          h = h.replace(a, b)
+          anchor = '  /* ---------- routing (blood/routing.blood) ---------- */'
+          assert h.count(anchor) == 1
+          h = h.replace(anchor, '''  /* ---------- command palette (blood/palette.blood) ---------- */
+
+            paletteCount(qcodes, masks) {
+              const qlen = this._codes(qcodes);
+              const mlen = this._slice(masks);
+              return Number(this.e.palette_count(this.qptr, qlen, this.ptr, mlen));
+            }
+
+            paletteItem(qcodes, masks, i) {
+              const qlen = this._codes(qcodes);
+              const mlen = this._slice(masks);
+              return this.e.palette_item(this.qptr, qlen, this.ptr, mlen, BigInt(i | 0));
+            }
+
+            paletteNext(sel, len) {
+              return Number(this.e.palette_next(BigInt(sel | 0), BigInt(len | 0)));
+            }
+
+            palettePrev(sel, len) {
+              return Number(this.e.palette_prev(BigInt(sel | 0), BigInt(len | 0)));
+            }
+
+            paletteClamp(sel, len) {
+              return Number(this.e.palette_clamp(BigInt(sel | 0), BigInt(len | 0)));
+            }
+
+            actionLen(i) {
+              return Number(this.e.action_len(BigInt(i | 0)));
+            }
+
+            actionCode(i, j) {
+              return Number(this.e.action_code(BigInt(i | 0), BigInt(j | 0)));
+            }
+
+          ''' + anchor)
+          assert hashlib.sha256(h.encode('utf-8')).hexdigest() == '59cee45025ba01ace1cf5c8c045fe6388b28b60dba1bf5725ecbc08b88478f94', 'host.js sha'
+          open(p, 'w', encoding='utf-8').write(h)
+          q = 'study-planner.html'
+          s = open(q, encoding='utf-8').read()
+          old_block = """  function paletteActions(){
+              const acts = [
+                { label:'Go to Today', hint:'view', run:function(){ showView('today'); } },
+                { label:'Go to Plan', hint:'view', run:function(){ showView('plan'); } },
+                { label:'Go to Stats', hint:'view', run:function(){ showView('stats'); } },
+                { label:'Jump to today in the plan', hint:'action', run:function(){ const d = todayDay(); if (d) jumpToDay(d.id); } },
+                { label:'Open the next pending task', hint:'action', run:function(){
+                    const d = firstPending();
+                    if (d) jumpToDay(d.id); else showToast('Nothing pending — all clear', 999, false, false);
+                  } },
+                { label:'Toggle light / dark theme', hint:'action', run:toggleTheme },
+                { label:'Clear filters', hint:'action', run:clearFilters }
+              ];
+              [['all','Show all subjects'],['en','Show only English'],['sst','Show only SST'],['ict','Show only ICT'],['gr','Show only Grammar'],['sci','Show only Science']]
+                .forEach(function(p){
+                  acts.push({ label:p[1], hint:'filter', run:function(){ showView('plan'); setSubj(p[0]); } });
+                });
+              return acts;
+            }
+
+          """
+          new_block = """  const HINT_NAMES = ['tick', 'untick', 'view', 'action', 'filter'];
+            const ACTION_RUNS = [
+              function(){ showView('today'); },
+              function(){ showView('plan'); },
+              function(){ showView('stats'); },
+              function(){ const d = todayDay(); if (d) jumpToDay(d.id); },
+              function(){ const d = firstPending(); if (d) jumpToDay(d.id); else showToast('Nothing pending — all clear', 999, false, false); },
+              toggleTheme,
+              clearFilters,
+              function(){ showView('plan'); setSubj('all'); },
+              function(){ showView('plan'); setSubj('en'); },
+              function(){ showView('plan'); setSubj('sst'); },
+              function(){ showView('plan'); setSubj('ict'); },
+              function(){ showView('plan'); setSubj('gr'); },
+              function(){ showView('plan'); setSubj('sci'); }
+            ];
+            const actionLabels = [];
+            function actionLabel(i){
+              if (actionLabels[i] === undefined) {
+                let s = '';
+                const n = CORE.actionLen(i);
+                for (let j = 0; j < n; j++) s += String.fromCharCode(CORE.actionCode(i, j));
+                actionLabels[i] = s;
+              }
+              return actionLabels[i];
+            }
+
+          """
+          assert s.count(old_block) == 1, 'paletteActions block missing'
+          s = s.replace(old_block, new_block)
+          old2 = """  function renderPalette(q){
+              const qq = q.trim().toLowerCase();
+              const qc = queryCodes(q);
+              const out = [];
+              paletteActions().forEach(function(a){ if (!qq || a.label.toLowerCase().indexOf(qq) !== -1) out.push(a); });
+              const hits = tasks.filter(function(t){ return CORE.matchesTask(t.idx, qc); });
+              hits.sort(function(x, y){ return (done.has(x.id) ? 1 : 0) - (done.has(y.id) ? 1 : 0); });
+              hits.slice(0, 40).forEach(function(t){ out.push({ label:t.text, hint: done.has(t.id) ? 'untick' : 'tick', task:t }); });
+              pItems = out;
+              if (pSel >= out.length) pSel = 0;
+              paintPalette();
+            }"""
+          new2 = """  function renderPalette(q){
+              const qc = queryCodes(q);
+              const masks = coreMasks();
+              const n = CORE.paletteCount(qc, masks);
+              const out = [];
+              for (let i = 0; i < n; i++) {
+                const packed = CORE.paletteItem(qc, masks, i);
+                const kind = Number(packed & 3n), ref = Number((packed >> 2n) & 1023n), hint = Number((packed >> 12n) & 3n);
+                if (kind === 0) out.push({ label: actionLabel(ref), hint: HINT_NAMES[hint], run: ACTION_RUNS[ref] });
+                else { const t = tasks[ref]; if (t) out.push({ label: t.text, hint: HINT_NAMES[hint], task: t }); }
+              }
+              pItems = out;
+              pSel = CORE.paletteClamp(pSel, pItems.length);
+              paintPalette();
+            }"""
+          assert s.count(old2) == 1, 'renderPalette missing'
+          s = s.replace(old2, new2)
+          old3 = """  function movePalette(d){
+              if (!pItems.length) return;
+              pSel = (pSel + d + pItems.length) % pItems.length;
+              paintPalette();
+            }"""
+          new3 = """  function movePalette(d){
+              if (!pItems.length) return;
+              pSel = d > 0 ? CORE.paletteNext(pSel, pItems.length) : CORE.palettePrev(pSel, pItems.length);
+              paintPalette();
+            }"""
+          assert s.count(old3) == 1, 'movePalette missing'
+          s = s.replace(old3, new3)
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == '2bd4e425ce4ff19e3e8f0026ef891c9000c22ac97ad7647c01e12318700b87b8', 'html sha'
+          open(q, 'w', encoding='utf-8').write(s)
+          print('patched host.js and study-planner.html')
+
+          PY
+          git rm -q .github/workflows/phaseg2.yml
+          git add host.js study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase G: command palette decisions come from Blood"
+          git push
