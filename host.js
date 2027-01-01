@@ -19,7 +19,7 @@
 // `masks` is an array of BigInt (or number) per day: bit k of masks[d] is task k of day d.
 // Use masksFromDone(dayCounts, isDone) to build it from the page's ticked ids.
 
-const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done', 'route_resolve', 'route_valid', 'route_default'];
+const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done', 'route_resolve', 'route_valid', 'route_default', 'palette_count', 'palette_item', 'palette_next', 'palette_prev', 'palette_clamp', 'action_len', 'action_code'];
 
 export async function loadCore(url = 'planner_core.wasm') {
   const res = await fetch(url, { cache: 'no-store' });
@@ -154,6 +154,40 @@ export class PlannerCore {
   isDayComplete(day, masks) {
     const len = this._slice(masks);
     return this.e.day_complete(BigInt(day | 0), this.ptr, len) === 1n;
+  }
+
+  /* ---------- command palette (blood/palette.blood) ---------- */
+
+  paletteCount(qcodes, masks) {
+    const qlen = this._codes(qcodes);
+    const mlen = this._slice(masks);
+    return Number(this.e.palette_count(this.qptr, qlen, this.ptr, mlen));
+  }
+
+  paletteItem(qcodes, masks, i) {
+    const qlen = this._codes(qcodes);
+    const mlen = this._slice(masks);
+    return this.e.palette_item(this.qptr, qlen, this.ptr, mlen, BigInt(i | 0));
+  }
+
+  paletteNext(sel, len) {
+    return Number(this.e.palette_next(BigInt(sel | 0), BigInt(len | 0)));
+  }
+
+  palettePrev(sel, len) {
+    return Number(this.e.palette_prev(BigInt(sel | 0), BigInt(len | 0)));
+  }
+
+  paletteClamp(sel, len) {
+    return Number(this.e.palette_clamp(BigInt(sel | 0), BigInt(len | 0)));
+  }
+
+  actionLen(i) {
+    return Number(this.e.action_len(BigInt(i | 0)));
+  }
+
+  actionCode(i, j) {
+    return Number(this.e.action_code(BigInt(i | 0), BigInt(j | 0)));
   }
 
   /* ---------- routing (blood/routing.blood) ---------- */
