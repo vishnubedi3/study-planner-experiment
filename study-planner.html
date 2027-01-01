@@ -1070,7 +1070,7 @@
     const out = [];
     for (let i = 0; i < n; i++) {
       const packed = CORE.paletteItem(qc, masks, i);
-      const kind = Number(packed & 3n), ref = Number((packed >> 2n) & 1023n), hint = Number((packed >> 12n) & 3n);
+      const kind = Number(packed & 3n), ref = Number((packed >> 2n) & 1023n), hint = Number((packed >> 12n) & 7n);
       if (kind === 0) out.push({ label: actionLabel(ref), hint: HINT_NAMES[hint], run: ACTION_RUNS[ref] });
       else { const t = tasks[ref]; if (t) out.push({ label: t.text, hint: HINT_NAMES[hint], task: t }); }
     }

@@ -96,11 +96,11 @@ pub fn palette_codes(c: Core, qc: [u64]) -> Vec<Item> {
     out
 }
 
-/// Pack an Item for the wasm edge: kind (bits 0..1), ref (bits 2..11), hint (bits 12..13).
+/// Pack an Item for the wasm edge: kind (bits 0..1), ref (bits 2..11), hint (bits 12..14).
 pub fn item_pack(it: Item) -> u64 {
     let v: u64 = it.kind.to_u64()
     v |= (it.ref & 1023) << 2
-    v |= (it.hint.to_u64() & 3) << 12
+    v |= (it.hint.to_u64() & 7) << 12
     v
 }
 
