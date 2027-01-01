@@ -1,4 +1,4 @@
-name: Phase B: wire the page to the Blood core
+name: Phase B - wire the page to the Blood core
 
 on:
   workflow_dispatch:
