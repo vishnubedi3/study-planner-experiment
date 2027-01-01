@@ -575,10 +575,49 @@
     const parts = q.split(/\s+/).filter(Boolean).map(function(tok){ return tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
     return parts.length ? new RegExp('(?:^|[^a-z0-9])' + parts.join('\\s+')) : null;
   }
+  /* ---------- Blood core: planner_core.wasm through host.js ---------- */
+  let CORE = null, coreErr = null, maskCache = null;
+
+  function coreMasks(){
+    if (!maskCache) maskCache = days.map(function(d){
+      let m = 0n;
+      for (let k = 0; k < d.tasks.length; k++) if (done.has(d.tasks[k].id)) m |= 1n << BigInt(k);
+      return m;
+    });
+    return maskCache;
+  }
+
+  function todayIdx(){
+    for (let i = 0; i < days.length; i++) if (days[i].iso >= todayISO) return i;
+    return days.length;
+  }
+
+  function startCore(){
+    if (CORE || coreErr) return;
+    views.today.innerHTML = '<div class="today-card"><div><p class="kicker">Blood core</p><h1 class="today-date">Loading the planner…</h1></div></div>';
+    import('./host.js')
+      .then(function(h){ return h.loadCore('./planner_core.wasm'); })
+      .then(function(c){ CORE = c; maskCache = null; render(); })
+      .catch(function(e){
+        coreErr = e;
+        console.error('Blood core failed to load:', e);
+        views.today.innerHTML = '';
+        const card = document.createElement('div');
+        card.className = 'today-card';
+        card.setAttribute('role', 'alert');
+        card.innerHTML = '<div><p class="kicker">Blood core</p><h1 class="today-date">Could not load the planner core</h1>' +
+          '<p class="today-sub">planner_core.wasm did not load. Your ticks are safe — reload the page to try again.</p></div>';
+        views.today.appendChild(card);
+      });
+  }
+
   function dayStat(d){
-    let c = 0;
-    for (let i = 0; i < d.tasks.length; i++) if (done.has(d.tasks[i].id)) c++;
-    return { n:d.tasks.length, c:c, frac: d.tasks.length ? c / d.tasks.length : 0 };
+    const i = days.indexOf(d);
+    if (!CORE) return { n:0, c:0, frac:0 };
+    const m = coreMasks();
+    const n = CORE.getDayTasks(i);
+    const c = CORE.getDayDone(i, m);
+    return { n:n, c:c, frac: CORE.getDayProgress(i, m) / 10000 };
   }
   function todayDay(){ for (let i = 0; i < days.length; i++) if (days[i].iso === todayISO) return days[i]; return null; }
   function firstPending(from){
@@ -850,10 +889,11 @@
 
   function renderStats(){
     if (!heatEl.children.length) buildHeat();
-    let doneN = 0, dueN = 0, fullDays = 0, leftDays = 0;
+    const masks = coreMasks();
+    const doneN = CORE.getTotalDone(masks);
+    let dueN = 0, fullDays = 0, leftDays = 0;
     days.forEach(function(d, i){
       const s = dayStat(d);
-      doneN += s.c;
       if (s.n && s.c === s.n) fullDays++;
       if (d.iso < todayISO) dueN += s.n;
       if (d.iso >= todayISO && s.n) leftDays++;
@@ -865,19 +905,10 @@
     });
     heatSub.textContent = fullDays + ' of ' + days.length + ' days complete';
 
-    let streak = 0, open = 0;
-    for (let i = days.length - 1; i >= 0; i--) {
-      const d = days[i];
-      if (d.iso > todayISO) continue;
-      const s = dayStat(d);
-      if (!s.n) continue;
-      if (s.c === s.n) { streak++; continue; }
-      if (streak === 0 && open === 0) { open = 1; continue; }
-      break;
-    }
+    const streak = CORE.getStreak(todayIdx(), masks);
 
     const delta = doneN - dueN;
-    const pace = leftDays ? (TOTAL - doneN) / leftDays : 0;
+    const pace = CORE.getPace(todayIdx(), masks) / 10;
     const deltaTxt = delta === 0 ? '0' : (delta > 0 ? '+' + delta : '−' + Math.abs(delta));
     const deltaLbl = delta === 0 ? 'on schedule' : (delta > 0 ? 'tasks ahead of plan' : 'tasks behind plan');
     const deltaCls = delta > 0 ? ' good' : (delta < 0 ? ' warn' : '');
@@ -888,10 +919,10 @@
       '<div class="pstat"><b>' + (leftDays ? pace.toFixed(1) : '0') + '</b><span>tasks a day to finish</span></div>' +
       '<div class="pstat"><b>' + leftDays + '</b><span>' + (leftDays === 1 ? 'study day left' : 'study days left') + '</span></div>';
 
-    sbarsEl.innerHTML = ['en','sst','ict','gr','sci','rv'].map(function(k){
-      let n = 0, c = 0;
-      tasks.forEach(function(t){ if (t.subj === k) { n++; if (done.has(t.id)) c++; } });
+    sbarsEl.innerHTML = ['en','sst','ict','gr','sci','rv'].map(function(k, ki){
+      const n = CORE.getSubjectTotal(ki + 1);
       if (!n) return '';
+      const c = CORE.getSubjectDone(ki + 1, masks);
       const p = Math.round(c / n * 100);
       return '<div class="sbar" style="--sc:' + SUBJ[k].c + ';--p:' + p + '%"><span>' + SUBJ[k].name + '</span><u><i></i></u><em>' + c + '/' + n + '</em></div>';
     }).join('');
@@ -937,6 +968,7 @@
 
   function setDone(id, on, quiet){
     if (on) done.add(id); else done.delete(id);
+    maskCache = null;
     if (!cloudReady) pendingEdits.set(id, on);
     save();
     render();
@@ -1072,6 +1104,7 @@
 
   /* ---------- render ---------- */
   function render(){
+    if (!CORE) return;
     paintPlan();
     renderToday();
     renderStats();
@@ -1081,11 +1114,8 @@
   /* ---------- boot ---------- */
   applyTheme(theme);
   buildPlan();
-  paintPlan();
-  renderToday();
-  renderStats();
-  applyFilters();
   showView(location.hash.slice(1) || 'today');
+  startCore();
   pullCloud();
   setInterval(pullCloud, 60000);
   setInterval(function(){
