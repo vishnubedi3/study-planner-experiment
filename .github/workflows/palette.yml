@@ -1,0 +1,25 @@
+name: Restore the v17 palette
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  palette:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the palette restore
+        run: |
+          set -euo pipefail
+          echo 'H4sIAIihN2sC/41W7W7qOBD9z1NYoFVAChF2EsfJFSslkLzA/VlVV4EYGjUkyDHtVqv77nds5wu2SItUofGZmY7PObYpL9dGSCS4jdqvdnZFW/Xt5OL88YJfUXlCFa+X/dIK/Y0w4lXLkdXKW/G1vlZ5XXPhvMlLZc1aKG+uUHC1Ea+PTVHW5611k6c1s1aO4HmxXM1mC4QdVOTiHV3zikvJ0ZL/kx8l+qlaolhWeYs+8urGW3QSzQUdbmVVoA8crGZNVfzSpVs0X68P52ixSTHG9IcKSLTAPo4Jgais36NFuk/jVEWXm+RFtAiD2I8xxKe8rGW0oLsgDgKIq7LmkTgf8iVxA5u4nk0ItR1MVh1IvkEJU+jFdMqSLNlAeIYJo8UuTIIgg1A0LY8W+w2LQzUjrydDta2cZJZHiFgW04SpNmLSsz2Wkx7iI1okbpyEux/zWc0/H/jAFId4P/CR4Iz4Ax+7NEzxhI8YPv7IR+AzTw8z5YPCjl3YsQ98uP/hY4K6m5GPwEs2MR35cBOXsYGPncdYSHo++qEMH32m5iN048DQKiY9NR9Djzs+8rbl4OfWOTa3Wi57u6zQdouwjSzN1aFqju/GrS24Ejx85EOqjXpOtVWJg6ry/CYfvQpu7ADjVGNNs7JFljoPL0Uu87V84xe+nWtk/vqvESkjaZYGvUigc5i5vUiYgITJKJKfUJ+SUSQWMxrs70TCDBSwSQAKeQ8KjZBLRnlwRjPqDvKwOPC8zSAPi73E7+06jKPlCWLqk0EeN/UpTTp5hp5anqGHksds4bel7fp/ORp8YTjyMpyGA0e9yZ9xtAeWyL2RgQXfJiFw5D+6eIDcyZEmxMMefmbhIPU3Pus4GlINRz2kOfKoz2jccTQQrTny1fVDHjn6xsKamMHDhsCnJtawcbGpUzZ2HfSWi2INdzIv0LGpmptoUVkjoF6lolZ+VRwegLwUquXLDKGlZRyEsQ1s2zig+gawYIQOoHoR0w5Y2c+q2LMq9lDlAaYM6zA6loz6qNVpPvEAckP4w7YTTiqm91L4ULOBqZhrY3UoPH8yWejDfw9tDMUamFZRm9mwJYeS7+ZSq132saklr+V23r1Mc5U+LhrnzvvsLknldNCAmDtCI+Yo9MhfxB2rILivgwXzcHSouTUnqHlxOtS4WqGvs1MjUG6jg7KF9kEEJQjdO0wlgKP6V976tL576j9FKfkSLsWrgLO0tPrLU/BWNoIXUKR/V6xWsz8V1xUrgggAAA==' | base64 -d | gunzip > /tmp/patch_palette.py
+          python3 /tmp/patch_palette.py study-planner.html
+          git rm -q .github/workflows/palette.yml
+          git add study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Restore the original Study Atlas palette (v17 values) on the v19 rebuild"
+          git push
