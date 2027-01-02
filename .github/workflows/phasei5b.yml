@@ -1,0 +1,36 @@
+name: Phase I - page sync pull and queue
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib, json, hashlib
+          q = 'study-planner.html'
+          s = open(q, encoding='utf-8').read()
+          raw = zlib.decompress(base64.b64decode('eNrlVltv2zYU/iunfYhJVFPTVxtaUCQGlq1rOnsXFKkxEOJRxUUmPZKu67n+7zukZEuW4ywbsr1MD74c8ly+852Lbm+fAxRLnXtlNCyWVXVZmaVkfPNBAz0F+rxk0/dvL3/9afIGXsDgQskMf08H9DuKJze/BPGZwwpzn0mjMVkupPAoBwlsoEQh0bphvPzN+PXVeDJNIBd5icOBNl85bywOYMtrhwCpL1GzXUzM8g1Y9EurwabmDi7o6zdHBxyGoCng0QO6ZuV2SMKjCmDPXlsr1qly8bu+whsPo/ZqbrTzQKeQhU93ez4b9QyRmBPAPCRsQijXdNXbJY7AoX9jclFNvZgv2PfCl+lcfGZXlJRUmxXjSa0Vzyl7rzgPSlrWyS9E5ZAkTVCw7YR15Owo5NpoBi8ovrRhAr58gfNe/M3Frzuh8G5YWWPqlFrVIuQhD4F5UtK4gil6FjKbRhn5vp3xtFCVR9uSo2TL7CdRKXktXVoKFw4Cp/Th7ZoMN46MFR8xpdRee5yz78bvE/h2evM2dd4q/VEVa1YzW1gzZ8ExDya2VGqhhJFvtj1eaiQxz5pKlPGDTAesCzog22OpvEud+gMDzgNhYeyYSrlFZXQCEVnQN5rHtKRCyhoWErO1SFK/eNyBHR2azSsUMSAnPmEvsGgiWO8SQHw0cKiJXdk08Z66TofU6djHS2mpr5GHD/p5Ag/Pg1j4lzeTca9l/mdzAu5/Xr4EAYVQFXWcJTygHGjjQWjA+cKvSZgbKx87ZepTiblygY0MQuJTt9b5O8LDnoUJlETtC2BH7R5wnycQrlNleOS9Rm7tZlm4vYG/fggg9ZAP+LqAhuDFHRVlQCpjAbauoI2gi+BHUhgHEyem4onAodfDe3tRxlqdvlJvtnYPj2b/9r+eqQdUvHo0FRbnhrIaigxXaIcgpFl4oqGL7unHctf6E0/oR5XNJMLej+/TxXHfjf2sv5fuQMbe1wQXlVhfLbEros3bqbIEjlcE0dd1+O+si5MedpvjICv1EukgbpfIyQZ6qo0ySyC8YzZDtX1/4b3UUW0qmQDlYFRvoZYNODtrK+CHJT7ECH/I7j6Wow2QEwXRVQb5CObC3V2GzRMaJ64OV5rVzwpXcekGjdASZeoqlSOjjqVmGngjxXpw+D7Bd1j+vsf7yv9aK3+w9/k/Do185XfvKqHDn86ij0HPZn8C29a9vQ=='))
+          assert hashlib.sha256(raw).hexdigest()[:16] == '8aca8fc2b7dd9383', 'payload sha'
+          P = json.loads(raw.decode('utf-8'))
+          for o, n in P:
+              assert s.count(o) == 1, o[:40]
+              s = s.replace(o, n)
+          open(q, 'w', encoding='utf-8').write(s)
+          print('patched study-planner.html')
+          PY
+          git rm -q .github/workflows/phasei5b.yml .github/workflows/phasei5.yml
+          git add study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase I - page sync pull and queue"
+          git push
