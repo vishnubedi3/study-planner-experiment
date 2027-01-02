@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16191D">
 <meta name="description" content="Study Atlas — the Winter Sprint, rebuilt as a single-page command deck: today's tasks, the 44-day plan, and your momentum.">
 <title>Study Atlas — Sprint (experimental)</title>
@@ -174,16 +174,31 @@
 
   @media (max-width:820px){
     .statgrid{grid-template-columns:1fr}.topbar{-webkit-backdrop-filter:none;backdrop-filter:none}
-    .topbar-in{padding:10px 14px;gap:8px}
+    .topbar-in{padding:10px calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));padding-top:calc(10px + env(safe-area-inset-top));gap:8px}
     .brand-sub{display:none}
-    .tabs{position:fixed;left:12px;right:12px;bottom:12px;margin:0;z-index:70;background:var(--paper-2);justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .tabs{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));margin:0;z-index:70;background:var(--paper-2);justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
     .tab{flex:1 1 0;padding:11px 8px}
-    body{padding-bottom:70px}
-    .wrap{padding:0 14px}
-    .today-card{grid-template-columns:1fr;gap:10px}
-    .ring-wrap{margin-left:auto}
+    body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+    .wrap{padding:0 calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
+    .today-card{grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px}
+    .today-date{font-size:clamp(28px,8.4vw,38px)}
+    .today-sub{font-size:12.5px}
+    .ring-wrap{margin-left:0;width:76px;height:76px}
+    .ring{width:76px;height:76px}
+    .ring-wrap b{font-size:15px}
+    .controls{gap:8px 10px;margin-bottom:16px}
+    .search input{font-size:16px}
+    .chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0}
+    .chips::-webkit-scrollbar{display:none}
+    .chip{flex:0 0 auto}
     .d-date{min-width:0;font-size:16px}
-    .pill kbd{display:none}.toast{bottom:78px;max-width:calc(100vw - 24px)}.pitem{padding:12px 12px}.chip{padding:9px 13px}.palette{padding:8vh 12px 12px}.palette-box{max-height:80vh}
+    .pill kbd{display:none}
+    .toast{bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+    .toast button{min-height:44px;padding:0 10px;display:inline-flex;align-items:center}
+    .pitem{padding:12px 12px;min-height:44px}
+    .chip{padding:9px 13px}
+    .palette{padding:6vh 12px calc(12px + env(safe-area-inset-bottom));top:var(--vvt,0px);height:var(--vvh,100%)}
+    .palette-box{max-height:calc(var(--vvh,100vh) - 90px)}
   }
   @media (max-width:380px){.topbar-in{gap:6px;padding:10px 10px}.brand{font-size:16px}.pill{padding:7px 10px;font-size:12px}.wrap{padding:0 10px}}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style>
@@ -671,15 +686,20 @@
   /* ---------- views ---------- */
   const views = { today:document.getElementById('view-today'), plan:document.getElementById('view-plan'), stats:document.getElementById('view-stats') };
   const VIEW_KEYS = ['today', 'plan', 'stats'];   // the view_index order blood/routing.blood uses
-  function showView(name){
+  function showView(name, fromHistory){
     if (!CORE) return;   // the Blood core decides the view; startCore calls showView again once it has loaded
     const key = VIEW_KEYS[CORE.resolveRoute(String(name == null ? '' : name))] || VIEW_KEYS[CORE.defaultRoute()];
     Object.keys(views).forEach(function(k){ views[k].hidden = k !== key; });
     document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-selected', t.dataset.view === key ? 'true' : 'false'); });
-    if (location.hash.slice(1) !== key) { try { history.replaceState(null, '', '#' + key); } catch(e){} }
+    if (location.hash.slice(1) !== key) {
+      /* a tap on a tab adds a history entry, so the phone's Back button returns to the
+         previous view instead of leaving the page; history-driven changes replace it */
+      try { (fromHistory ? history.replaceState : history.pushState).call(history, null, '', '#' + key); } catch(e){}
+    }
   }
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ showView(t.dataset.view); }); });
-  window.addEventListener('hashchange', function(){ showView(location.hash.slice(1)); });
+  window.addEventListener('hashchange', function(){ showView(location.hash.slice(1), true); });
+  window.addEventListener('popstate', function(){ showView(location.hash.slice(1), true); });
 
   /* ---------- theme ---------- */
   let theme = 'dark';
@@ -735,11 +755,19 @@
     });
   }
 
-  function setOpen(id, open){
+  /* Open-day state is the user's view state: it must survive a re-render
+     (a tick, an undo, a sync pull) until the user closes the day or a filter takes over. */
+  const openDays = new Set();
+  let openSeeded = false;
+  function paintOpen(id, open){
     const el = dayEl.get(id);
     if (!el) return;
     el.row.setAttribute('aria-expanded', open ? 'true' : 'false');
     el.list.hidden = !open;
+  }
+  function setOpen(id, open){
+    if (open) openDays.add(id); else openDays.delete(id);
+    paintOpen(id, open);
   }
 
   function paintPlan(){
@@ -808,6 +836,7 @@
     const hide = !!state.hideDone;
     const masks = coreMasks();
     let shown = 0;
+    if (!openSeeded) { openSeeded = true; const td = todayDay(); if (td) openDays.add(td.id); }
     days.forEach(function(d, di){
       const any = CORE.getDayShown(di, subj, hide, qc, masks) > 0;
       d.tasks.forEach(function(t){
@@ -817,7 +846,7 @@
       const show = d.tasks.length ? any : !active;
       el.art.hidden = !show;
       if (show) shown++;
-      setOpen(d.id, active ? any : d.iso === todayISO);
+      paintOpen(d.id, active ? any : openDays.has(d.id));
     });
     weeks.forEach(function(w){
       const any = w.days.some(function(d){ return !dayEl.get(d.id).art.hidden; });
@@ -1176,10 +1205,22 @@
     applyFilters();
   }
 
+  /* ---------- visual viewport (mobile keyboard) ---------- */
+  if (window.visualViewport) {
+    const vv = window.visualViewport;
+    const syncVV = function(){
+      document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+      document.documentElement.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+    };
+    vv.addEventListener('resize', syncVV);
+    vv.addEventListener('scroll', syncVV);
+    syncVV();
+  }
+
   /* ---------- boot ---------- */
   applyTheme(theme);
   buildPlan();
-  showView(location.hash.slice(1) || 'today');
+  showView(location.hash.slice(1) || 'today', true);
   startCore();
   pullCloud();
   setInterval(pullCloud, 60000);
