@@ -1,0 +1,41 @@
+name: Phase I - plan data model in Blood
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          q = 'blood/main.blood'
+          m = open(q, encoding='utf-8').read()
+          m = m + '\n/// Number of days in the plan data.\n@export("plan_days") pub fn x_plan_days() -> u64 { Core.load().days.len() }\n\n/// Number of tasks in the plan data.\n@export("plan_tasks") pub fn x_plan_tasks() -> u64 { Core.load().tasks.len() }\n\n/// The day index of task `id`, or 999 when the id is out of range.\n@export("task_day") pub fn x_task_day(id: u64) -> u64 {\n let c: Core = Core.load()\n let out: u64 = 999\n if id < c.tasks.len() { out = c.tasks[id].day }\n out\n}\n\n/// The subject code of task `id` (1 English, 2 SST, 3 ICT, 4 Grammar, 5 Science, 6 Review), or 0.\n@export("task_subj") pub fn x_task_subj(id: u64) -> u64 {\n let c: Core = Core.load()\n let out: u64 = 0\n if id < c.tasks.len() { out = subj_code(c.tasks[id].subj).to_u64() }\n out\n}\n\n/// 1 when task `id` exists in the plan data.\n@export("task_valid") pub fn x_task_valid(id: u64) -> u64 {\n let out: u64 = 0\n if id < Core.load().tasks.len() { out = 1 }\n out\n}\n\n/// 1 when a host-built plan matches the Blood data model: one entry per day, seven subject totals.\n@export("plan_check") pub fn x_plan_check(day_counts: [u64], subj_totals: [u64]) -> u64 {\n let c: Core = Core.load()\n let ok: bool = true\n if day_counts.len() != c.days.len() { ok = false }\n if subj_totals.len() != 7 { ok = false }\n if ok {\n for d in 0 .. c.days.len() {\n if day_counts[d] != c.day_tasks(d) { ok = false }\n }\n if subj_totals[0] != 0 { ok = false }\n for k in 1 .. 7 {\n if subj_totals[k] != Core.subj_total(c, subj_at(k)) { ok = false }\n }\n }\n let out: u64 = 0\n if ok { out = 1 }\n out\n}\n\ntest "the plan data exports: counts, lookups and the consistency check" {\n assert x_plan_days() == 44\n assert x_plan_tasks() == 125\n assert x_task_day(0) == 0\n assert x_task_day(28) == 12\n assert x_task_day(124) == 43\n assert x_task_day(999) == 999\n assert x_task_subj(28) == 4\n assert x_task_subj(0) == 4\n assert x_task_subj(999) == 0\n assert x_task_valid(0) == 1\n assert x_task_valid(124) == 1\n assert x_task_valid(125) == 0\n let c: Core = Core.load()\n let dc: Vec<u64> = []\n for d in 0 .. c.days.len() { dc.push(c.day_tasks(d)) }\n let st: Vec<u64> = []\n st.push(0)\n for k in 1 .. 7 { st.push(Core.subj_total(c, subj_at(k))) }\n assert x_plan_check(dc, st) == 1\n let short: [u64] = [1, 2, 3]\n assert x_plan_check(short, st) == 0\n let wrong: [u64] = [0, 1, 1, 1, 1, 1, 1]\n assert x_plan_check(dc, wrong) == 0\n let badtot: [u64] = [0, 0, 0, 0, 0, 0, 0]\n assert x_plan_check(dc, badtot) == 0\n}\n'
+          assert hashlib.sha256(m.encode('utf-8')).hexdigest() == '30aef0528c4197e7696192aaa53aa16e0c8a6ceb58f5614c7d5dcec9a5f555d4', 'main.blood sha'
+          open(q, 'w', encoding='utf-8').write(m)
+          w = 'blood/package.blood'
+          k = open(w, encoding='utf-8').read()
+          old = '"sync_clear_push"]'
+          new = '"sync_clear_push", "plan_days", "plan_tasks", "task_day", "task_subj", "task_valid", "plan_check"]'
+          assert k.count(old) == 1
+          k = k.replace(old, new)
+          assert hashlib.sha256(k.encode('utf-8')).hexdigest() == 'cb1d30884c30cc2346565904f5fd0bb68147f0e2ed5d177dd09eb23dc45471ae', 'package.blood sha'
+          open(w, 'w', encoding='utf-8').write(k)
+          print('patched main.blood and package.blood')
+
+          PY
+          git rm -q .github/workflows/phasei2.yml
+          git add blood
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase I - plan data model in Blood"
+          git push
