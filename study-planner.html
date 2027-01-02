@@ -519,7 +519,8 @@
   const SYNC_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppaWtkdndibmNkY3htd2xtc3FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MTU2MzgsImV4cCI6MjExNDE5MTYzOH0.O1SE-0T6T_P2-UH1PmrQuC2nvDtTniXj9-CB8-Io4H0';
   const SYNC_ROW = 'study-atlas-exp';
   const SYNC_HEADERS = { 'apikey':SYNC_KEY, 'Authorization':'Bearer ' + SYNC_KEY, 'Content-Type':'application/json' };
-  let pushTimer = null, cloudStamp = 0, cloudReady = false, pushWanted = false;
+  let pushTimer = null, cloudStamp = 0;
+  let syncState = 0;   // packed sync state owned by Blood: ready | push | local << 2
   const pendingEdits = new Map();
 
   function readList(k){ try { const raw = JSON.parse(localStorage.getItem(k)); return Array.isArray(raw) ? raw : null; } catch(e){ return null; } }
@@ -533,23 +534,26 @@
 
   function save(){
     try { localStorage.setItem(KEY, JSON.stringify(Array.from(done))); } catch(e){}
-    setLocalStamp(Math.max(Date.now(), cloudStamp + 1));
+    if (!CORE) { setLocalStamp(Math.max(Date.now(), cloudStamp + 1)); return; }
+    syncState = CORE.syncSaved(Date.now(), cloudStamp, syncState);
+    setLocalStamp(CORE.syncLocal(syncState));
     pushCloud();
   }
   function sendCloud(keepalive){
-    pushWanted = false;
+    const stamp = CORE ? CORE.syncLocal(syncState) : localStamp();
     fetch(SYNC_URL, { method:'POST', keepalive:!!keepalive,
       headers:Object.assign({ 'Prefer':'resolution=merge-duplicates,return=minimal' }, SYNC_HEADERS),
-      body:JSON.stringify([{ id:SYNC_ROW, done:Array.from(done), updated:localStamp() }]) }).catch(function(){});
+      body:JSON.stringify([{ id:SYNC_ROW, done:Array.from(done), updated:stamp }]) })
+      .then(function(r){ if (r.ok && CORE) syncState = CORE.syncClearPush(syncState); })
+      .catch(function(){});
   }
   function pushCloud(){
-    pushWanted = true;
-    if (!cloudReady) return;
+    if (!CORE || !CORE.syncReady(syncState)) return;   // no push before the first read has settled
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function(){ sendCloud(false); }, 400);
   }
   function flushCloud(){
-    if (!pushWanted || !cloudReady) return;
+    if (!CORE || !CORE.syncReady(syncState) || !CORE.syncPush(syncState)) return;
     clearTimeout(pushTimer);
     sendCloud(true);
   }
