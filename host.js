@@ -19,7 +19,7 @@
 // `masks` is an array of BigInt (or number) per day: bit k of masks[d] is task k of day d.
 // Use masksFromDone(dayCounts, isDone) to build it from the page's ticked ids.
 
-const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done', 'route_resolve', 'route_valid', 'route_default', 'palette_count', 'palette_item', 'palette_next', 'palette_prev', 'palette_clamp', 'action_len', 'action_code'];
+const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done', 'route_resolve', 'route_valid', 'route_default', 'palette_count', 'palette_item', 'palette_next', 'palette_prev', 'palette_clamp', 'action_len', 'action_code', 'sync_init', 'sync_stamp', 'sync_saved', 'sync_pull', 'sync_take_remote', 'sync_take_empty', 'sync_queue', 'sync_replay_due', 'sync_state_local', 'sync_state_ready', 'sync_state_push', 'sync_clear_push', 'plan_days', 'plan_tasks', 'task_day', 'task_subj', 'task_valid', 'plan_check'];
 
 export async function loadCore(url = 'planner_core.wasm') {
   const res = await fetch(url, { cache: 'no-store' });
@@ -154,6 +154,60 @@ export class PlannerCore {
   isDayComplete(day, masks) {
     const len = this._slice(masks);
     return this.e.day_complete(BigInt(day | 0), this.ptr, len) === 1n;
+  }
+
+  /* ---------- persistence and sync state (blood/sync.blood) ---------- */
+
+  syncInit(local) { return Number(this.e.sync_init(BigInt(local | 0))); }
+
+  syncStamp(now, cloud, local) {
+    return Number(this.e.sync_stamp(BigInt(now), BigInt(cloud), BigInt(local)));
+  }
+
+  syncSaved(now, cloud, state) {
+    return Number(this.e.sync_saved(BigInt(now), BigInt(cloud), BigInt(state)));
+  }
+
+  syncPull(hasRow, remote, state) {
+    return Number(this.e.sync_pull(hasRow ? 1n : 0n, BigInt(remote), BigInt(state)));
+  }
+
+  syncTakeRemote(remote) { return Number(this.e.sync_take_remote(BigInt(remote))); }
+
+  syncTakeEmpty(now, cloud, state) {
+    return Number(this.e.sync_take_empty(BigInt(now), BigInt(cloud), BigInt(state)));
+  }
+
+  syncQueue(ready) { return Number(this.e.sync_queue(ready ? 1n : 0n)) === 1; }
+
+  syncReplayDue(ready, pending) {
+    return Number(this.e.sync_replay_due(ready ? 1n : 0n, BigInt(pending | 0))) === 1;
+  }
+
+  syncLocal(state) { return Number(this.e.sync_state_local(BigInt(state))); }
+
+  syncReady(state) { return Number(this.e.sync_state_ready(BigInt(state))) === 1; }
+
+  syncPush(state) { return Number(this.e.sync_state_push(BigInt(state))) === 1; }
+
+  syncClearPush(state) { return Number(this.e.sync_clear_push(BigInt(state))); }
+
+  /* ---------- plan data model (blood/data.blood) ---------- */
+
+  planDays() { return Number(this.e.plan_days()); }
+
+  planTasks() { return Number(this.e.plan_tasks()); }
+
+  taskDay(id) { return Number(this.e.task_day(BigInt(id | 0))); }
+
+  taskSubj(id) { return Number(this.e.task_subj(BigInt(id | 0))); }
+
+  taskValid(id) { return Number(this.e.task_valid(BigInt(id | 0))) === 1; }
+
+  planCheck(dayCounts, subjTotals) {
+    const dl = this._slice(dayCounts);
+    const sl = this._codes(subjTotals);
+    return Number(this.e.plan_check(this.ptr, dl, this.qptr, sl)) === 1;
   }
 
   /* ---------- command palette (blood/palette.blood) ---------- */
