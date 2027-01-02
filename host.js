@@ -158,7 +158,11 @@ export class PlannerCore {
 
   /* ---------- persistence and sync state (blood/sync.blood) ---------- */
 
-  syncInit(local) { return Number(this.e.sync_init(BigInt(local | 0))); }
+  syncInit(local) {
+    const v = Math.floor(Number(local));
+    const ok = Number.isFinite(v) && v > 0 && v < 1e14;   // a millisecond stamp; a truncated or absurd value starts as none
+    return Number(this.e.sync_init(BigInt(ok ? v : 0)));
+  }
 
   syncStamp(now, cloud, local) {
     return Number(this.e.sync_stamp(BigInt(now), BigInt(cloud), BigInt(local)));

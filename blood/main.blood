@@ -630,3 +630,18 @@ test "a successful read settles the sync even when the local copy wins or ties" 
  // an unsettled state stays unsettled: take_local is the only way a tie settles it
  assert x_sync_state_ready(x_sync_init(100)) == 0
 }
+
+test "a millisecond timestamp survives sync_init and take_local packing" {
+ let t: u64 = 1798819047375
+ let s: u64 = x_sync_init(t)
+ assert x_sync_state_local(s) == t
+ assert x_sync_state_ready(s) == 0
+ assert x_sync_state_push(s) == 0
+ let lw: u64 = x_sync_take_local(t, s)
+ assert x_sync_state_local(lw) == t
+ assert x_sync_state_ready(lw) == 1
+ let sv: u64 = x_sync_saved(t + 5, 0, lw)
+ assert x_sync_state_local(sv) == t + 5
+ assert x_sync_state_push(sv) == 1
+ assert x_sync_state_local(x_sync_clear_push(sv)) == t + 5
+}
