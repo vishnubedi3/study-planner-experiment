@@ -55,11 +55,11 @@ jobs:
 
   ios:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      - name: Boot an iPhone simulator and run the Safari probe
+      - name: Boot an iPhone simulator and run the Safari probe through Appium XCUITest
         run: |
           set -e
           sw_vers
@@ -73,12 +73,16 @@ jobs:
           dscacheutil -flushcache || true
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
-          sudo safaridriver --enable
-          safaridriver -p 4444 > safaridriver.log 2>&1 &
-          sleep 5
           python3 -m venv .venv
           .venv/bin/pip install --quiet selenium
           .venv/bin/python -c "import selenium; print('SELENIUM', selenium.__version__)"
+          npm install -g appium
+          appium --version
+          appium driver install xcuitest
+          appium driver list --installed
+          appium --port 4723 --log-level info > appium.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:4723/status >/dev/null && break; sleep 2; done
+          curl -s http://127.0.0.1:4723/status | head -c 300; echo
           FAILED=0
           if ! .venv/bin/python tools/ios_safari_probe.py "$UDID"; then FAILED=1; fi
           ls -l *.png || true
@@ -92,5 +96,5 @@ jobs:
           name: ios-simulator-evidence
           path: |
             ios-*.png
-            safaridriver.log
+            appium.log
           if-no-files-found: warn
