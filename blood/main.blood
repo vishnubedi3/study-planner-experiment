@@ -422,6 +422,13 @@ fn sync_seed(cloud: u64, local: u64) -> Sync {
 }
 
 /// The state after finding a settled, empty remote row: settled, stamp advanced, push owed.
+/// The state after a successful read the local copy wins or ties: settled, local kept, cloud recorded.
+@export("sync_take_local") pub fn x_sync_take_local(remote: u64, state: u64) -> u64 {
+ let s: Sync = unpack_sync(state)
+ take_local(mut s, remote)
+ pack_sync(s)
+}
+
 @export("sync_take_empty") pub fn x_sync_take_empty(now: u64, cloud: u64, state: u64) -> u64 {
  let s: Sync = unpack_sync(state)
  s.cloud = cloud
@@ -600,4 +607,26 @@ test "the plan data exports: counts, lookups and the consistency check" {
  assert x_plan_check(dc, wrong) == 0
  let badtot: [u64] = [0, 0, 0, 0, 0, 0, 0]
  assert x_plan_check(dc, badtot) == 0
+}
+
+test "a successful read settles the sync even when the local copy wins or ties" {
+ let st: u64 = x_sync_init(100)
+ assert x_sync_state_ready(st) == 0
+ // local newer: the read succeeded, so the sync is settled and a push is now allowed
+ let lw: u64 = x_sync_take_local(50, st)
+ assert x_sync_state_ready(lw) == 1
+ assert x_sync_state_local(lw) == 100
+ assert x_sync_state_push(lw) == 0
+ assert x_sync_pull(1, 50, lw) == 2
+ // equal stamps settle the same way
+ let eq: u64 = x_sync_take_local(100, st)
+ assert x_sync_state_ready(eq) == 1
+ assert x_sync_pull(1, 100, eq) == 3
+ // a save after a settled read owes a push and keeps readiness
+ let sv: u64 = x_sync_saved(100, 100, eq)
+ assert x_sync_state_ready(sv) == 1
+ assert x_sync_state_push(sv) == 1
+ assert x_sync_state_local(sv) == 101
+ // an unsettled state stays unsettled: take_local is the only way a tie settles it
+ assert x_sync_state_ready(x_sync_init(100)) == 0
 }

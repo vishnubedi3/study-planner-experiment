@@ -30,6 +30,12 @@ pub fn take_remote(mut s: Sync, remote: u64) {
     s.cloud = remote
     s.local = remote
 }
+/// A successful read where the local copy wins (or ties): the sync is settled, the local stamp is kept.
+pub fn take_local(mut s: Sync, remote: u64) {
+ s.ready = true
+ s.cloud = remote
+}
+
 pub fn take_empty(mut s: Sync, now: u64) {
     s.ready = true
     s.local = next_stamp(s, now)
