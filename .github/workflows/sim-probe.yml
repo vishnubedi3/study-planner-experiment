@@ -1,0 +1,142 @@
+name: Mobile simulator probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM on the runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Boot a genuine Android emulator and drive Chrome over CDP
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -e
+            adb wait-for-device
+            echo "ANDROID_RELEASE=$(adb shell getprop ro.build.version.release | tr -d '\r')"
+            echo "ANDROID_SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+            echo "MODEL=$(adb shell getprop ro.product.model | tr -d '\r')"
+            adb shell dumpsys package com.android.chrome | grep -m1 versionName || true
+            adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+            adb shell am set-debug-app --persistent com.android.chrome || true
+            adb shell pm clear com.android.chrome || true
+            adb shell am start -a android.intent.action.VIEW -d "https://vishnubedi3.github.io/study-planner-experiment/study-planner.html?sim=android"
+            sleep 30
+            adb forward tcp:9222 localabstract:chrome_devtools_remote
+            python3 -m pip install --quiet websocket-client
+            python3 - <<'PYCDP'
+            import json, urllib.request, websocket
+
+            def targets():
+                return json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=20))
+
+            t = [x for x in targets() if x.get('type') == 'page']
+            print('CHROME_TARGETS', [(x.get('title'), x.get('url')) for x in t])
+            ws = websocket.create_connection(t[0]['webSocketDebuggerUrl'], timeout=30)
+            n = 0
+            def ev(expr):
+                global n
+                n += 1
+                ws.send(json.dumps({"id": n, "method": "Runtime.evaluate",
+                                    "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
+                while True:
+                    m = json.loads(ws.recv())
+                    if m.get('id') == n:
+                        return m['result']['result'].get('value')
+
+            print('TITLE', ev('document.title'))
+            print('URL', ev('location.href'))
+            print('UA', ev('navigator.userAgent'))
+            print('TODAY_TEXT', ev("document.querySelector('.today-sub') && document.querySelector('.today-sub').textContent"))
+            print('STEP1', ev("""(() => {
+              document.querySelector('.tab[data-view=\"plan\"]').click();
+              const days = [...document.querySelectorAll('#planBody .day')];
+              const d = days.find(x => !x.classList.contains('is-today') && x.querySelectorAll('.task input:not(:checked)').length >= 2);
+              d.querySelector('.day-row').click();
+              d.querySelector('.task input:not(:checked)').click();
+              return JSON.stringify({ open: d.querySelector('.day-row').getAttribute('aria-expanded'),
+                                      checked: d.querySelectorAll('.task input:checked').length,
+                                      badge: d.querySelector('.d-badge').textContent,
+                                      day: d.dataset.day });
+            })()"""))
+            print('STEP2', ev("""(() => {
+              const d = [...document.querySelectorAll('#planBody .day')].find(x => x.querySelector('.day-row').getAttribute('aria-expanded') === 'true' && !x.classList.contains('is-today'));
+              const cb = d.querySelector('.task input:not(:checked)');
+              if (cb) cb.click();
+              return JSON.stringify({ open: d.querySelector('.day-row').getAttribute('aria-expanded'),
+                                      badge: d.querySelector('.d-badge').textContent });
+            })()"""))
+            print('THEME', ev("""(() => { document.getElementById('themeBtn').click(); const t = document.documentElement.getAttribute('data-theme'); document.getElementById('themeBtn').click(); return t; })()"""))
+            print('PALETTE', ev("""(() => { document.getElementById('openPalette').click(); const n = document.querySelectorAll('#paletteList .pitem').length; document.getElementById('paletteInput').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); return n + ' items, closed=' + document.getElementById('palette').hidden; })()"""))
+            print('VIEWPORT', ev("JSON.stringify({ w: innerWidth, h: innerHeight, vv: visualViewport && visualViewport.height, dpr: devicePixelRatio })"))
+            print('OVERFLOW', ev("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
+            PYCDP
+            adb exec-out screencap -p > android-planner.png
+            ls -l android-planner.png
+            adb shell getprop ro.build.fingerprint
+
+      - name: Upload Android evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-simulator-evidence
+          path: android-planner.png
+          if-no-files-found: warn
+
+  ios:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot an iPhone simulator and open Safari
+        run: |
+          set -e
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | head -30
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          for rt,devs in d.items():
+              if 'iOS' not in rt: continue
+              for x in devs:
+                  if 'iPhone' in x['name'] and x.get('isAvailable'):
+                      print(x['udid']); raise SystemExit
+          ")
+          echo "SIM_UDID=$UDID"
+          echo "SIM_NAME=$(xcrun simctl list devices | grep $UDID | sed 's/ (.*//' | xargs)"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl openurl "$UDID" "https://vishnubedi3.github.io/study-planner-experiment/study-planner.html?sim=ios"
+          sleep 20
+          xcrun simctl io "$UDID" screenshot ios-planner.png
+          ls -l ios-planner.png
+          xcrun simctl shutdown "$UDID" || true
+
+      - name: Upload iOS evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-evidence
+          path: ios-planner.png
+          if-no-files-found: warn
