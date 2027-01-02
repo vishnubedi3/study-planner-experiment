@@ -3,11 +3,11 @@
 
 Usage: python3 tools/ios_safari_probe.py <simulator-udid>
 
-Talks to safaridriver over WebDriver (`safaridriver --enable` first). The
-workflow points the Supabase host at 127.0.0.1 in /etc/hosts before Safari
-starts, so the shared cloud row is never read or written by the test. Every
-check prints PASS or FAIL; the process exits non-zero when any assertion fails.
-Screenshots are written to the working directory with `xcrun simctl io`.
+Uses Appium with the XCUITest driver, which launches Safari inside the booted
+simulator and exposes the page for DOM assertions. The workflow points the
+Supabase host at 127.0.0.1 in /etc/hosts before Safari starts, so the shared
+cloud row is never read or written by the test. Every check prints PASS or
+FAIL; the process exits non-zero when any assertion fails.
 """
 import json
 import subprocess
@@ -39,13 +39,20 @@ def js(driver, script, *args):
 
 
 opts = Options()
-opts.set_capability('safari:useSimulator', True)
-opts.set_capability('safari:deviceUDID', UDID)
+opts.set_capability('browserName', 'Safari')
+opts.set_capability('platformName', 'iOS')
+opts.set_capability('appium:automationName', 'XCUITest')
+opts.set_capability('appium:udid', UDID)
+opts.set_capability('appium:noReset', True)
+opts.set_capability('appium:newCommandTimeout', 300)
+opts.set_capability('appium:useNewWDA', False)
+opts.set_capability('appium:wdaLaunchTimeout', 300000)
+opts.set_capability('appium:wdaConnectionTimeout', 300000)
 
-print('connecting to safaridriver for simulator', UDID, flush=True)
-driver = webdriver.Remote('http://127.0.0.1:4444', options=opts)
+print('connecting to Appium XCUITest for simulator', UDID, flush=True)
+driver = webdriver.Remote('http://127.0.0.1:4723', options=opts)
 print('SAFARI_VERSION', driver.capabilities.get('version'), driver.capabilities.get('browserVersion'), flush=True)
-print('CAPS', json.dumps({k: v for k, v in driver.capabilities.items() if 'safari' in k.lower() or k in ('platformName', 'browserName')}), flush=True)
+print('CAPS', json.dumps({k: v for k, v in driver.capabilities.items() if k in ('platformName', 'platformVersion', 'browserName', 'browserVersion', 'deviceName', 'udid', 'automationName') or k.startswith('appium:')}), flush=True)
 
 driver.get(URL)
 
