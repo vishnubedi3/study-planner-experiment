@@ -2,8 +2,10 @@
 """Drive the deployed planner inside the Android emulator's Chrome over CDP.
 
 Runs on the GitHub Actions runner after `adb forward tcp:9222
-localabstract:chrome_devtools_remote`. Every check prints PASS or FAIL and the
-process exits non-zero when any assertion fails.
+localabstract:chrome_devtools_remote`. Chrome starts on about:blank; the probe
+blocks every Supabase request through CDP before it navigates to the planner,
+so the shared cloud row is never read or written by the test. Every check
+prints PASS or FAIL and the process exits non-zero when any assertion fails.
 """
 import json
 import sys
@@ -13,6 +15,8 @@ import urllib.request
 import websocket
 
 URL_MARK = 'study-planner-experiment/study-planner.html'
+PLANNER_URL = 'https://vishnubedi3.github.io/study-planner-experiment/study-planner.html?sim=android'
+SUPABASE_HOST = 'ziikdvwbncdcxmwlmsqd.supabase.co'
 results = []
 
 
@@ -45,22 +49,34 @@ ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60, suppr
 counter = 0
 
 
-def ev(expr):
+def cmd(method, params=None):
     global counter
     counter += 1
-    ws.send(json.dumps({"id": counter, "method": "Runtime.evaluate",
-                        "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
+    ws.send(json.dumps({"id": counter, "method": method, "params": params or {}}))
     while True:
         msg = json.loads(ws.recv())
         if msg.get('id') == counter:
-            res = msg.get('result', {}).get('result', {})
-            if msg.get('result', {}).get('exceptionDetails'):
-                return 'EXCEPTION: ' + json.dumps(msg['result']['exceptionDetails'])[:200]
-            return res.get('value')
+            return msg.get('result', {})
 
+
+def ev(expr):
+    res = cmd('Runtime.evaluate', {"expression": expr, "returnByValue": True, "awaitPromise": True})
+    if res.get('exceptionDetails'):
+        return 'EXCEPTION: ' + json.dumps(res['exceptionDetails'])[:200]
+    return res.get('result', {}).get('value')
+
+
+# isolation first: block the shared Supabase backend before any planner code runs
+cmd('Network.enable')
+cmd('Network.setBlockedURLs', {"urls": ['*supabase.co*', '*supabase.in*']})
+print('NETWORK_BLOCKING enabled for *supabase.co*', flush=True)
+cmd('Page.enable')
+cmd('Page.navigate', {"url": PLANNER_URL})
+print('NAVIGATED', PLANNER_URL, flush=True)
 
 ready = False
-for _ in range(30):
+state = {}
+for _ in range(40):
     state = ev("""JSON.stringify({ url: location.href, title: document.title,
         tasks: document.querySelectorAll('#todayBody .task input').length,
         date: (document.querySelector('.today-date') || {}).textContent || '' })""")
@@ -73,10 +89,14 @@ for _ in range(30):
         break
     time.sleep(4)
 
-check('deployed planner opened in the emulator browser', URL_MARK in (page.get('url') or '') and ready, state)
+check('deployed planner opened in the emulator browser', URL_MARK in str(state) and ready, state)
 print('UA', ev('navigator.userAgent'), flush=True)
 print('TITLE', ev('document.title'), flush=True)
 print('TODAY', ev("document.querySelector('.today-date') && document.querySelector('.today-date').textContent"), flush=True)
+
+blocked = ev("""fetch('https://%s/rest/v1/progress?select=id', { headers: { apikey: 'probe' } })
+  .then(r => 'reachable:' + r.status).catch(e => 'blocked:' + e.message)""" % SUPABASE_HOST)
+check('Supabase requests are blocked (no cloud read or write)', str(blocked).startswith('blocked'), blocked)
 
 check('view navigation Today -> Plan -> Stats -> Today', ev("""(() => {
   const show = k => { document.querySelector('.tab[data-view="' + k + '"]').click(); return !document.getElementById('view-' + k).hidden; };
@@ -126,7 +146,7 @@ search = ev("""(() => {
 check('search filters the plan list', isinstance(search, int) and search > 0, 'visible rows: %s' % search)
 
 before = ev("JSON.parse(localStorage.getItem('study-atlas-exp-v3') || '[]').length")
-ev("location.reload()")
+cmd('Page.reload')
 time.sleep(6)
 after_state = None
 for _ in range(15):
