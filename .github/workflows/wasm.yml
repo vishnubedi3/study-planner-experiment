@@ -41,11 +41,17 @@ jobs:
           ls -la planner_core.wasm
           file planner_core.wasm || true
 
+      - name: Stamp the host asset URL
+        run: |
+          set -euo pipefail
+          python3 tools/stamp_host_asset.py
+          python3 tests/host_asset_test.py
+
       - name: Commit the wasm
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add planner_core.wasm
-          git commit -m "Build the Blood core to planner_core.wasm" || echo "no change"
+          git add planner_core.wasm study-planner.html
+          git commit -m "Build the Blood core to planner_core.wasm and stamp the host asset URL" || echo "no change"
           git push
