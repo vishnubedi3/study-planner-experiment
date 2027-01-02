@@ -1,0 +1,38 @@
+name: Phase I fix - the sync stamp keeps its milliseconds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib, json, hashlib
+          raw = zlib.decompress(base64.b64decode('eNrFUk2P2jAQ/StPOawSNQqJypZdKK3UQ6U9tH+AIGQSd3ExDvJMQlHLf6/jBJauCru39ckav3kfnpnNglVFnPykIEYA0N4UD0ZxqKtC6Ai/YSXX1uB7vVlKG/JKUSKTFrZQLe6LenwwPRx/kEZRNMHhAllu4E5RGWI0mOKb4FXyQ1eVDXv+DhlNzpHV2kG790TR11ZWhk2EmxtH8glpd/mITGbDiesaDCCwUVorko6hBLHYbCeuyLY2hWBZorIQS6ptiUboWrYQywRBMJWRnfrrkjt3n538uIvedh6CeYxZsHS5ysFGKJP4q/8Tp8NebU+oDUlmLcsxWKzlovtDReCVRGX0Hjuxb10r1+GRBMVOQRBJy/i18GY85cJKUe7DvuT9ZalzhOkUaW4OuXlj+dywdLPMg39Hw2oj/XjghtGoxmmcKCBawJO1rSjWyjzmgV8kLRk8Rv1h6LYjG93f3WX36XD0fnTbP9Lx8dwVRxcCeImQvOPrIemY6r+YbU2rM0hrRO+eOXnKFHIMum5J717hqQdlx+jNM0USjSxDxjvcxkhjZ+mFf2g60bbhatDmpHuZrC8VWgp7ajvnb7dzPv8L4kONyg=='))
+          assert hashlib.sha256(raw).hexdigest()[:16] == '95d5f1989e08c8a8', 'payload sha'
+          E = json.loads(raw.decode('utf-8'))
+          text = {}
+          for path, old, new in E:
+              if path not in text: text[path] = open(path, encoding='utf-8').read()
+              assert text[path].count(old) == 1, (path, old[:40])
+              text[path] = text[path].replace(old, new)
+          for path, sha in json.loads(r'''{"host.js": "a958441bacf935af1641eafa051b05b0dc689f978439579d4dc5a2e88b8da50b", "blood/main.blood": "2569cedcbf50158fc9a7fee53cb5450d541f08486d035f23fdbf7590d5cb7c76"}''').items():
+              assert hashlib.sha256(text[path].encode('utf-8')).hexdigest() == sha, path
+              open(path, 'w', encoding='utf-8').write(text[path])
+          print('patched', len(text), 'files')
+          PY
+          git rm -q .github/workflows/phasei9.yml
+          git add host.js blood/main.blood
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase I fix - the sync stamp keeps its milliseconds"
+          git push
