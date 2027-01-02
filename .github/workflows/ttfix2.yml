@@ -1,0 +1,39 @@
+name: Today shortcut touch targets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Raise the Today shortcut buttons to 44 px and update the test
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib, json, hashlib, subprocess
+          raw = zlib.decompress(base64.b64decode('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'))
+          assert hashlib.sha256(raw).hexdigest()[:16] == 'f9a5222a6014c78f'
+          P = json.loads(raw.decode('utf-8'))
+          page = open('study-planner.html', encoding='utf-8').read()
+          for old, new in P['edits']:
+              assert page.count(old) == 1, old[:60]
+              page = page.replace(old, new)
+          open('study-planner.html', 'w', encoding='utf-8').write(page)
+          for path, text in P['files'].items():
+              open(path, 'w', encoding='utf-8').write(text)
+          subprocess.run(['python3', 'tools/stamp_host_asset.py', '--check'], check=True)
+          subprocess.run(['python3', 'tests/host_asset_test.py'], check=True)
+          print('shortcut buttons patched')
+          PY
+          git rm -q .github/workflows/ttfix2.yml
+          git add study-planner.html tests/touch_target_test.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Raise the Today shortcut buttons to 44 px and extend the touch test"
+          git push
