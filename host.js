@@ -327,3 +327,4 @@ export class PlannerCore {
     this.qcap = 0;
   }
 }
+// version probe B (temporary deployment-transition check; removed after verification)

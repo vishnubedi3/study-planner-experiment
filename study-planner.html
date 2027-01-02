@@ -617,7 +617,7 @@
   function startCore(){
     if (CORE || coreErr) return;
     todayBody.innerHTML = '<div class="today-card"><div><p class="kicker">Blood core</p><h1 class="today-date">Loading the planner…</h1></div></div>';
-    import('./host.js?v=a958441bacf9')
+    import('./host.js?v=40edbc917280')
       .then(function(h){ return h.loadCore('./planner_core.wasm'); })
       .then(function(c){ CORE = c; maskCache = null; syncState = CORE.syncInit(localStamp()); showView(location.hash.slice(1) || 'today'); render(); checkPlan(); pullCloud(); })
       .catch(function(e){
