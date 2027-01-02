@@ -3,7 +3,9 @@
 
 Usage: python3 tools/ios_safari_probe.py <simulator-udid>
 
-Talks to safaridriver over WebDriver (`safaridriver --enable` first). Every
+Talks to safaridriver over WebDriver (`safaridriver --enable` first). The
+workflow points the Supabase host at 127.0.0.1 in /etc/hosts before Safari
+starts, so the shared cloud row is never read or written by the test. Every
 check prints PASS or FAIL; the process exits non-zero when any assertion fails.
 Screenshots are written to the working directory with `xcrun simctl io`.
 """
@@ -17,6 +19,7 @@ from selenium.webdriver.safari.options import Options
 
 UDID = sys.argv[1] if len(sys.argv) > 1 else ''
 URL = 'https://vishnubedi3.github.io/study-planner-experiment/study-planner.html?sim=ios'
+SUPABASE_HOST = 'ziikdvwbncdcxmwlmsqd.supabase.co'
 results = []
 
 
@@ -64,6 +67,9 @@ print('UA', state.get('ua'), flush=True)
 print('TITLE', state.get('title'), flush=True)
 print('TODAY', state.get('date'), flush=True)
 shot('ios-1-today.png')
+
+blocked = js(driver, "return fetch('https://%s/rest/v1/progress?select=id', {headers: {apikey: 'probe'}}).then(r => 'reachable:' + r.status).catch(e => 'blocked:' + e.message);" % SUPABASE_HOST)
+check('Supabase requests are blocked (no cloud read or write)', str(blocked).startswith('blocked'), blocked)
 
 check('view navigation Today -> Plan -> Stats -> Today', js(driver, """
   const show = k => { document.querySelector('.tab[data-view="' + k + '"]').click(); return !document.getElementById('view-' + k).hidden; };
