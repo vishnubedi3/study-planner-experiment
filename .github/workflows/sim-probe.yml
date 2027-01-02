@@ -9,44 +9,84 @@ permissions:
   contents: read
 
 jobs:
-  probe-macos-13:
-    runs-on: macos-13
-    timeout-minutes: 15
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
-      - name: macOS runner probe
-        run: |
-          sw_vers
-          uname -m
-          xcodebuild -version
-          xcrun simctl list runtimes | head -20
-          xcrun simctl list devices available | grep -i iphone | head -10
+      - uses: actions/checkout@v4
 
-  probe-macos-14:
-    runs-on: macos-14
-    timeout-minutes: 15
-    steps:
-      - name: macOS runner probe
+      - name: Enable KVM on the runner
         run: |
-          sw_vers
-          uname -m
-          xcodebuild -version
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
-  probe-macos-15:
+      - name: Boot a genuine Android emulator and drive Chrome over CDP
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -e
+            adb wait-for-device
+            echo "ANDROID_RELEASE=$(adb shell getprop ro.build.version.release | tr -d '\r')"
+            echo "MODEL=$(adb shell getprop ro.product.model | tr -d '\r')"
+            adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+            adb shell am set-debug-app --persistent com.android.chrome || true
+            adb shell pm clear com.android.chrome || true
+            adb shell am start -a android.intent.action.VIEW -d "https://vishnubedi3.github.io/study-planner-experiment/study-planner.html?sim=android"
+            sleep 30
+            adb forward tcp:9222 localabstract:chrome_devtools_remote
+            python3 -m pip install --quiet websocket-client
+            python3 tools/android_cdp_probe.py
+            adb exec-out screencap -p > android-planner.png
+
+      - name: Upload Android evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-simulator-evidence
+          path: android-planner.png
+          if-no-files-found: warn
+
+  ios:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - name: macOS runner probe
-        run: |
-          sw_vers
-          uname -m
-          xcodebuild -version
+      - uses: actions/checkout@v4
 
-  probe-macos-latest:
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - name: macOS runner probe
+      - name: Boot an iPhone simulator and run the Safari probe
         run: |
+          set -e
           sw_vers
           uname -m
           xcodebuild -version
+          xcrun simctl list runtimes
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("iPhone")) | select(.isAvailable)] | .[0].udid')
+          echo "SIM_UDID=$UDID"
+          xcrun simctl list devices | grep "$UDID" || true
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          sudo safaridriver --enable
+          safaridriver -p 4444 > safaridriver.log 2>&1 &
+          sleep 5
+          python3 -m pip install --quiet selenium
+          FAILED=0
+          if ! python3 tools/ios_safari_probe.py "$UDID"; then FAILED=1; fi
+          ls -l *.png || true
+          xcrun simctl shutdown "$UDID" || true
+          exit $FAILED
+
+      - name: Upload iOS evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-evidence
+          path: |
+            ios-*.png
+            safaridriver.log
+          if-no-files-found: warn
