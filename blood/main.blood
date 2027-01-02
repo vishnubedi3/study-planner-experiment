@@ -524,3 +524,80 @@ test "the sync exports: stamps, decisions and state words" {
  assert x_sync_pull(1, 950, settled) == 1
 }
 
+
+/// Number of days in the plan data.
+@export("plan_days") pub fn x_plan_days() -> u64 { Core.load().days.len() }
+
+/// Number of tasks in the plan data.
+@export("plan_tasks") pub fn x_plan_tasks() -> u64 { Core.load().tasks.len() }
+
+/// The day index of task `id`, or 999 when the id is out of range.
+@export("task_day") pub fn x_task_day(id: u64) -> u64 {
+ let c: Core = Core.load()
+ let out: u64 = 999
+ if id < c.tasks.len() { out = c.tasks[id].day }
+ out
+}
+
+/// The subject code of task `id` (1 English, 2 SST, 3 ICT, 4 Grammar, 5 Science, 6 Review), or 0.
+@export("task_subj") pub fn x_task_subj(id: u64) -> u64 {
+ let c: Core = Core.load()
+ let out: u64 = 0
+ if id < c.tasks.len() { out = subj_code(c.tasks[id].subj).to_u64() }
+ out
+}
+
+/// 1 when task `id` exists in the plan data.
+@export("task_valid") pub fn x_task_valid(id: u64) -> u64 {
+ let out: u64 = 0
+ if id < Core.load().tasks.len() { out = 1 }
+ out
+}
+
+/// 1 when a host-built plan matches the Blood data model: one entry per day, seven subject totals.
+@export("plan_check") pub fn x_plan_check(day_counts: [u64], subj_totals: [u64]) -> u64 {
+ let c: Core = Core.load()
+ let ok: bool = true
+ if day_counts.len() != c.days.len() { ok = false }
+ if subj_totals.len() != 7 { ok = false }
+ if ok {
+ for d in 0 .. c.days.len() {
+ if day_counts[d] != c.day_tasks(d) { ok = false }
+ }
+ if subj_totals[0] != 0 { ok = false }
+ for k in 1 .. 7 {
+ if subj_totals[k] != Core.subj_total(c, subj_at(k)) { ok = false }
+ }
+ }
+ let out: u64 = 0
+ if ok { out = 1 }
+ out
+}
+
+test "the plan data exports: counts, lookups and the consistency check" {
+ assert x_plan_days() == 44
+ assert x_plan_tasks() == 125
+ assert x_task_day(0) == 0
+ assert x_task_day(28) == 12
+ assert x_task_day(124) == 43
+ assert x_task_day(999) == 999
+ assert x_task_subj(28) == 4
+ assert x_task_subj(0) == 4
+ assert x_task_subj(999) == 0
+ assert x_task_valid(0) == 1
+ assert x_task_valid(124) == 1
+ assert x_task_valid(125) == 0
+ let c: Core = Core.load()
+ let dc: Vec<u64> = []
+ for d in 0 .. c.days.len() { dc.push(c.day_tasks(d)) }
+ let st: Vec<u64> = []
+ st.push(0)
+ for k in 1 .. 7 { st.push(Core.subj_total(c, subj_at(k))) }
+ assert x_plan_check(dc, st) == 1
+ let short: [u64] = [1, 2, 3]
+ assert x_plan_check(short, st) == 0
+ let wrong: [u64] = [0, 1, 1, 1, 1, 1, 1]
+ assert x_plan_check(dc, wrong) == 0
+ let badtot: [u64] = [0, 0, 0, 0, 0, 0, 0]
+ assert x_plan_check(dc, badtot) == 0
+}
