@@ -1,0 +1,48 @@
+name: Deployment version probe restore
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remove the probe comment, re-stamp and verify the deployed state
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, subprocess
+          h = open('host.js', encoding='utf-8').read()
+          i = h.find('// version probe B')
+          assert i > 0, 'probe comment not found'
+          open('host.js', 'w', encoding='utf-8').write(h[:i])
+          subprocess.run(['python3', 'tools/stamp_host_asset.py'], check=True)
+          subprocess.run(['python3', 'tests/host_asset_test.py'], check=True)
+          v = hashlib.sha256(open('host.js', 'rb').read()).hexdigest()[:12]
+          print('FINAL_VERSION', v)
+          assert v == 'a958441bacf9', 'host content is not back to version A'
+          page = open('study-planner.html', encoding='utf-8').read()
+          assert ('host.js?v=' + v) in page
+          PY
+          git rm -q .github/workflows/vprobe2.yml
+          git add host.js study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Restore host.js after the deployment version probe"
+          git push
+          sleep 120
+          python3 - <<'PY2'
+          import hashlib, re, urllib.request
+          BASE = 'https://vishnubedi3.github.io/study-planner-experiment/'
+          for label, url in [('HTML', BASE + 'study-planner.html?probe=final'), ('HOST', BASE + 'host.js')]:
+              r = urllib.request.urlopen(urllib.request.Request(url, headers={'Cache-Control': 'no-cache'}), timeout=60)
+              b = r.read()
+              print('FINAL', label, r.status, len(b), hashlib.sha256(b).hexdigest()[:12], r.headers.get('Cache-Control'))
+              if label == 'HTML':
+                  print('FINAL_IMPORT', re.search(rb"import\('\./host\.js\?v=[0-9a-f]{12}'\)", b).group(0).decode())
+          PY2
