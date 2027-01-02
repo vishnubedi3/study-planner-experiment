@@ -558,18 +558,33 @@
     sendCloud(true);
   }
   function pullCloud(){
+    if (!CORE) return;
     fetch(SYNC_URL + '?id=eq.' + SYNC_ROW + '&select=done,updated', { headers:SYNC_HEADERS, cache:'no-store' })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(rows){
-        if (!Array.isArray(rows)) return;
+        if (!Array.isArray(rows)) return;                       // a failed read is not an empty record
         const row = rows[0];
-        if (!row) { cloudReady = true; setLocalStamp(Math.max(Date.now(), cloudStamp + 1)); sendCloud(false); return; }
-        cloudReady = true;
+        const decision = CORE.syncPull(!!row, row ? (+row.updated || 0) : 0, syncState);
+        if (decision === 0) {                                   // settled empty record: take it and push
+          syncState = CORE.syncTakeEmpty(Date.now(), cloudStamp, syncState);
+          setLocalStamp(CORE.syncLocal(syncState));
+          sendCloud(false);
+          return;
+        }
         const rStamp = +row.updated || 0;
         if (rStamp > cloudStamp) cloudStamp = rStamp;
-        if (rStamp > localStamp()) { done = new Set((row.done || []).filter(function(id){ return validIds.has(id); })); try { localStorage.setItem(KEY, JSON.stringify(Array.from(done))); } catch(e){} setLocalStamp(rStamp); render(); }
-        if (pendingEdits.size) { pendingEdits.forEach(function(on, id){ if (on) done.add(id); else done.delete(id); }); pendingEdits.clear(); save(); }
-        else if (localStamp() > rStamp) pushCloud();
+        if (decision === 1) {                                   // remote is newer: adopt it
+          done = new Set((row.done || []).filter(function(id){ return validIds.has(id); }));
+          try { localStorage.setItem(KEY, JSON.stringify(Array.from(done))); } catch(e){}
+          syncState = CORE.syncTakeRemote(rStamp);
+          setLocalStamp(rStamp);
+          render();
+        }
+        if (CORE.syncReplayDue(CORE.syncReady(syncState), pendingEdits.size)) {
+          pendingEdits.forEach(function(on, id){ if (on) done.add(id); else done.delete(id); });
+          pendingEdits.clear();
+          save();
+        } else if (CORE.syncLocal(syncState) > rStamp) pushCloud();
       })
       .catch(function(){});
   }
@@ -607,7 +622,7 @@
     todayBody.innerHTML = '<div class="today-card"><div><p class="kicker">Blood core</p><h1 class="today-date">Loading the planner…</h1></div></div>';
     import('./host.js')
       .then(function(h){ return h.loadCore('./planner_core.wasm'); })
-      .then(function(c){ CORE = c; maskCache = null; showView(location.hash.slice(1) || 'today'); render(); })
+      .then(function(c){ CORE = c; maskCache = null; syncState = CORE.syncInit(localStamp()); showView(location.hash.slice(1) || 'today'); render(); checkPlan(); pullCloud(); })
       .catch(function(e){
         coreErr = e;
         console.error('Blood core failed to load:', e);
@@ -997,7 +1012,7 @@
   function setDone(id, on, quiet){
     if (on) done.add(id); else done.delete(id);
     maskCache = null;
-    if (!cloudReady) pendingEdits.set(id, on);
+    if (CORE && CORE.syncQueue(CORE.syncReady(syncState))) pendingEdits.set(id, on);
     save();
     render();
     if (!quiet) noteTick(id, on);
