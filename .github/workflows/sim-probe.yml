@@ -37,6 +37,7 @@ jobs:
             echo "ANDROID_RELEASE=$(adb shell getprop ro.build.version.release | tr -d '\r')"
             echo "ANDROID_SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
             echo "MODEL=$(adb shell getprop ro.product.model | tr -d '\r')"
+            echo "FINGERPRINT=$(adb shell getprop ro.build.fingerprint | tr -d '\r')"
             adb shell dumpsys package com.android.chrome | grep -m1 versionName || true
             adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
             adb shell am set-debug-app --persistent com.android.chrome || true
@@ -45,56 +46,9 @@ jobs:
             sleep 30
             adb forward tcp:9222 localabstract:chrome_devtools_remote
             python3 -m pip install --quiet websocket-client
-            python3 - <<'PYCDP'
-            import json, urllib.request, websocket
-
-            def targets():
-                return json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=20))
-
-            t = [x for x in targets() if x.get('type') == 'page']
-            print('CHROME_TARGETS', [(x.get('title'), x.get('url')) for x in t])
-            ws = websocket.create_connection(t[0]['webSocketDebuggerUrl'], timeout=30)
-            n = 0
-            def ev(expr):
-                global n
-                n += 1
-                ws.send(json.dumps({"id": n, "method": "Runtime.evaluate",
-                                    "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
-                while True:
-                    m = json.loads(ws.recv())
-                    if m.get('id') == n:
-                        return m['result']['result'].get('value')
-
-            print('TITLE', ev('document.title'))
-            print('URL', ev('location.href'))
-            print('UA', ev('navigator.userAgent'))
-            print('TODAY_TEXT', ev("document.querySelector('.today-sub') && document.querySelector('.today-sub').textContent"))
-            print('STEP1', ev("""(() => {
-              document.querySelector('.tab[data-view=\"plan\"]').click();
-              const days = [...document.querySelectorAll('#planBody .day')];
-              const d = days.find(x => !x.classList.contains('is-today') && x.querySelectorAll('.task input:not(:checked)').length >= 2);
-              d.querySelector('.day-row').click();
-              d.querySelector('.task input:not(:checked)').click();
-              return JSON.stringify({ open: d.querySelector('.day-row').getAttribute('aria-expanded'),
-                                      checked: d.querySelectorAll('.task input:checked').length,
-                                      badge: d.querySelector('.d-badge').textContent,
-                                      day: d.dataset.day });
-            })()"""))
-            print('STEP2', ev("""(() => {
-              const d = [...document.querySelectorAll('#planBody .day')].find(x => x.querySelector('.day-row').getAttribute('aria-expanded') === 'true' && !x.classList.contains('is-today'));
-              const cb = d.querySelector('.task input:not(:checked)');
-              if (cb) cb.click();
-              return JSON.stringify({ open: d.querySelector('.day-row').getAttribute('aria-expanded'),
-                                      badge: d.querySelector('.d-badge').textContent });
-            })()"""))
-            print('THEME', ev("""(() => { document.getElementById('themeBtn').click(); const t = document.documentElement.getAttribute('data-theme'); document.getElementById('themeBtn').click(); return t; })()"""))
-            print('PALETTE', ev("""(() => { document.getElementById('openPalette').click(); const n = document.querySelectorAll('#paletteList .pitem').length; document.getElementById('paletteInput').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); return n + ' items, closed=' + document.getElementById('palette').hidden; })()"""))
-            print('VIEWPORT', ev("JSON.stringify({ w: innerWidth, h: innerHeight, vv: visualViewport && visualViewport.height, dpr: devicePixelRatio })"))
-            print('OVERFLOW', ev("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
-            PYCDP
+            python3 tools/android_cdp_probe.py
             adb exec-out screencap -p > android-planner.png
             ls -l android-planner.png
-            adb shell getprop ro.build.fingerprint
 
       - name: Upload Android evidence
         if: always()
@@ -116,17 +70,9 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
           xcrun simctl list devices available | head -30
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices']
-          for rt,devs in d.items():
-              if 'iOS' not in rt: continue
-              for x in devs:
-                  if 'iPhone' in x['name'] and x.get('isAvailable'):
-                      print(x['udid']); raise SystemExit
-          ")
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("iPhone")) | select(.isAvailable)] | .[0].udid')
           echo "SIM_UDID=$UDID"
-          echo "SIM_NAME=$(xcrun simctl list devices | grep $UDID | sed 's/ (.*//' | xargs)"
+          xcrun simctl list devices | grep "$UDID" || true
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl openurl "$UDID" "https://vishnubedi3.github.io/study-planner-experiment/study-planner.html?sim=ios"
