@@ -1,0 +1,38 @@
+name: Phase I fix - settle the sync on a successful read
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib, json, hashlib
+          raw = zlib.decompress(base64.b64decode('eNqVVNmu2jAQ/ZVRnoKUXkK3BySq9hvatxuETDKUCGOH2CE3qvrvnbFjkssS1AcW2cfjs8z49TXaSq2LuelU/uL+RglEVbOFnQIrDrjBY2W7+NhYMEv4SbAElG6X0Hz9PIM/jJ7P5/ADTJPnaMyukVCjKKDdY41g9whS50JCrqsO2lIZiHUNtkQzW7ptvhpKAwatlVgkozPGimPFewes7Eumxrwc4j2vGo/aYqCWKTAvTKWDFdi6QbeQS90UtOCxmfqbqfd1n+hdJxA8O4pSDZ59x7dK1zbOIha0GWpl0Sy49IvlWmERxM5iDeLGtXt+9XYtB4c8gk1JwAuqMdd1gQWZdI+IO0BEoFf6trnai0feJZ5jL/nDN/51dkq8mEIONqoS+cEVit2BWXYbTQiF90bwWW/8pGkjq/mo+I2D23cOPFhO4I4Rj2MEYQzWlhyqpFCbfI/5IS6oCbaisNrOYLWClNj/D5aVWjSWmNwm7kM1wyjgGRVPj5pqhiwaErEuKUqkT7VUpY0XacqeXxi6HRfTxs0ERRb4AXWmv0Zhi7WfSs+NuWLBLWf0vWEFoehDXWX2vEqDAkJK3WLRk5PtFblRg3xJudOmWcrWsVw8APlCAZSmD2DML6BuMVUjZbxIgPn0oI/eFTw14RUKkr0L4ojQiq4XiafHIonUc5V4eqAyUHNVetQnz406SZxHD0kfiMuNAjAhFk7ogEgCeKtU1Huhcc5XtLlg4RmHC6db6DwZjnP9CcabFEDpotem6HUJivyDSd+dGVaXo5eGO49T0Up2nAoppxG5DFZpJ0VcD80w4ev1P8HwdQo='))
+          assert hashlib.sha256(raw).hexdigest()[:16] == '4f30cd98b60274de', 'payload sha'
+          E = json.loads(raw.decode('utf-8'))
+          text = {}
+          for path, old, new in E:
+              if path not in text: text[path] = open(path, encoding='utf-8').read()
+              assert text[path].count(old) == 1, (path, old[:40])
+              text[path] = text[path].replace(old, new)
+          for path, sha in {"blood/sync.blood": "62f238dbe0c09c2ebc60d4a0df60256533bcc9a0f4de3a5b71f5d030a4af854e", "blood/main.blood": "2afcddf48c696dfe93a8eada7483b9edd8d9a8de117b2e73a44af94bed3aaff3", "blood/package.blood": "aaed07b272455be1c3d4bacfd2940f5202615d956cdd6300b8d3a55201eb6f6b"}:
+              assert hashlib.sha256(text[path].encode('utf-8')).hexdigest() == sha, path
+              open(path, 'w', encoding='utf-8').write(text[path])
+          print('patched', len(text), 'files')
+          PY
+          git rm -q .github/workflows/phasei7.yml
+          git add blood
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase I fix - settle the sync on a successful read"
+          git push
