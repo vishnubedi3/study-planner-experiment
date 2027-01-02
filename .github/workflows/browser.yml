@@ -1,0 +1,49 @@
+name: Browser regression
+
+on:
+  push:
+    paths:
+      - 'study-planner.html'
+      - 'host.js'
+      - 'planner_core.wasm'
+      - 'tests/touch_target_test.py'
+      - 'tests/host_asset_test.py'
+      - 'tools/stamp_host_asset.py'
+      - '.github/workflows/browser.yml'
+  pull_request:
+    paths:
+      - 'study-planner.html'
+      - 'host.js'
+      - 'planner_core.wasm'
+      - 'tests/touch_target_test.py'
+      - 'tests/host_asset_test.py'
+      - 'tools/stamp_host_asset.py'
+      - '.github/workflows/browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  touch-targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12.7
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.7'
+
+      - name: Install Playwright and Chromium
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install playwright==1.66.1
+          python -m playwright install --with-deps chromium
+
+      - name: Run the touch-target test
+        env:
+          REQUIRE_BROWSER: '1'
+        run: python tests/touch_target_test.py
