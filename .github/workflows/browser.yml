@@ -7,6 +7,7 @@ on:
       - 'host.js'
       - 'planner_core.wasm'
       - 'tests/touch_target_test.py'
+      - 'tests/plan_expand_test.py'
       - 'tests/host_asset_test.py'
       - 'tools/stamp_host_asset.py'
       - '.github/workflows/browser.yml'
@@ -16,6 +17,7 @@ on:
       - 'host.js'
       - 'planner_core.wasm'
       - 'tests/touch_target_test.py'
+      - 'tests/plan_expand_test.py'
       - 'tests/host_asset_test.py'
       - 'tools/stamp_host_asset.py'
       - '.github/workflows/browser.yml'
@@ -47,3 +49,8 @@ jobs:
         env:
           REQUIRE_BROWSER: '1'
         run: python tests/touch_target_test.py
+
+      - name: Run the plan expand and tick test
+        env:
+          REQUIRE_BROWSER: '1'
+        run: python tests/plan_expand_test.py
