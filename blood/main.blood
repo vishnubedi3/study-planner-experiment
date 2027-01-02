@@ -385,3 +385,142 @@ test "the palette exports: counts, packed items, selection and labels" {
     assert x_action_code(0, 10) == 121
     assert x_action_code(0, 99) == 0
 }
+
+fn sync_seed(cloud: u64, local: u64) -> Sync {
+ Sync { cloud: cloud, local: local, ready: false, want_push: false, pending: [] }
+}
+
+/// A fresh sync state holding the stamp read from local storage.
+@export("sync_init") pub fn x_sync_init(local: u64) -> u64 {
+ pack_sync(sync_seed(0, local))
+}
+
+/// The next monotonic stamp: max(now, cloud + 1, local + 1).
+@export("sync_stamp") pub fn x_sync_stamp(now: u64, cloud: u64, local: u64) -> u64 {
+ next_stamp(sync_seed(cloud, local), now)
+}
+
+/// The state after a local save: the stamp advances and a push is owed; readiness is kept.
+@export("sync_saved") pub fn x_sync_saved(now: u64, cloud: u64, state: u64) -> u64 {
+ let s: Sync = unpack_sync(state)
+ s.cloud = cloud
+ note_save(mut s, now)
+ pack_sync(s)
+}
+
+/// The pull decision: 0 no row, 1 remote newer (take it), 2 local newer (push), 3 equal.
+@export("sync_pull") pub fn x_sync_pull(has_row: u64, remote: u64, state: u64) -> u64 {
+ let s: Sync = unpack_sync(state)
+ pull_decision(s, has_row == 1, remote).to_u64()
+}
+
+/// The state after adopting the remote row: settled, nothing owed.
+@export("sync_take_remote") pub fn x_sync_take_remote(remote: u64) -> u64 {
+ let s: Sync = sync_seed(0, 0)
+ take_remote(mut s, remote)
+ pack_sync(s)
+}
+
+/// The state after finding a settled, empty remote row: settled, stamp advanced, push owed.
+@export("sync_take_empty") pub fn x_sync_take_empty(now: u64, cloud: u64, state: u64) -> u64 {
+ let s: Sync = unpack_sync(state)
+ s.cloud = cloud
+ take_empty(mut s, now)
+ pack_sync(s)
+}
+
+/// 1 when an edit made now must be queued for replay (the first read has not settled yet).
+@export("sync_queue") pub fn x_sync_queue(ready: u64) -> u64 {
+ let s: Sync = sync_seed(0, 0)
+ if ready == 1 { s.ready = true }
+ let out: u64 = 0
+ if queues_edit(s) { out = 1 }
+ out
+}
+
+/// 1 when queued edits should be replayed now.
+@export("sync_replay_due") pub fn x_sync_replay_due(ready: u64, pending: u64) -> u64 {
+ let s: Sync = sync_seed(0, 0)
+ if ready == 1 { s.ready = true }
+ let out: u64 = 0
+ if replay_due(s, pending) { out = 1 }
+ out
+}
+
+@export("sync_state_local") pub fn x_sync_state_local(state: u64) -> u64 { unpack_sync(state).local }
+
+@export("sync_state_ready") pub fn x_sync_state_ready(state: u64) -> u64 {
+ let out: u64 = 0
+ if unpack_sync(state).ready { out = 1 }
+ out
+}
+
+@export("sync_state_push") pub fn x_sync_state_push(state: u64) -> u64 {
+ let out: u64 = 0
+ if unpack_sync(state).want_push { out = 1 }
+ out
+}
+
+/// The state after a push succeeded: the owed push is cleared, everything else is kept.
+@export("sync_clear_push") pub fn x_sync_clear_push(state: u64) -> u64 {
+ let s: Sync = unpack_sync(state)
+ s.want_push = false
+ pack_sync(s)
+}
+
+test "the sync exports: stamps, decisions and state words" {
+ let s0: u64 = x_sync_init(100)
+ assert x_sync_state_local(s0) == 100
+ assert x_sync_state_ready(s0) == 0
+ assert x_sync_state_push(s0) == 0
+ assert x_sync_stamp(50, 0, 100) == 101
+ assert x_sync_stamp(500, 0, 100) == 500
+ assert x_sync_stamp(50, 300, 100) == 301
+ let saved: u64 = x_sync_saved(1000, 0, s0)
+ assert x_sync_state_local(saved) == 1000
+ assert x_sync_state_push(saved) == 1
+ assert x_sync_state_ready(saved) == 0
+ assert x_sync_pull(0, 0, s0) == 0
+ assert x_sync_pull(1, 200, s0) == 1
+ assert x_sync_pull(1, 50, s0) == 2
+ assert x_sync_pull(1, 100, s0) == 3
+ let remote: u64 = x_sync_take_remote(500)
+ assert x_sync_state_local(remote) == 500
+ assert x_sync_state_ready(remote) == 1
+ assert x_sync_state_push(remote) == 0
+ let empty: u64 = x_sync_take_empty(40, 0, x_sync_init(0))
+ assert x_sync_state_ready(empty) == 1
+ assert x_sync_state_push(empty) == 1
+ assert x_sync_state_local(empty) == 40
+ let empty2: u64 = x_sync_take_empty(40, 0, s0)
+ assert x_sync_state_local(empty2) == 101
+ assert x_sync_state_ready(empty2) == 1
+ assert x_sync_queue(0) == 1
+ assert x_sync_queue(1) == 0
+ assert x_sync_replay_due(0, 3) == 0
+ assert x_sync_replay_due(1, 3) == 1
+ assert x_sync_replay_due(1, 0) == 0
+ let cleared: u64 = x_sync_clear_push(saved)
+ assert x_sync_state_push(cleared) == 0
+ assert x_sync_state_local(cleared) == 1000
+ // a settled state keeps its readiness through a save, and the push clears cleanly
+ let after: u64 = x_sync_saved(700, 700, remote)
+ assert x_sync_state_local(after) == 701
+ assert x_sync_state_push(after) == 1
+ assert x_sync_state_ready(after) == 1
+ let fin: u64 = x_sync_clear_push(after)
+ assert x_sync_state_push(fin) == 0
+ assert x_sync_state_ready(fin) == 1
+ assert x_sync_state_local(fin) == 701
+ // a tick before the first read is queued, then replayed once the read settles
+ let st: u64 = x_sync_init(0)
+ assert x_sync_queue(x_sync_state_ready(st)) == 1
+ let taken: u64 = x_sync_take_remote(700)
+ assert x_sync_replay_due(x_sync_state_ready(taken), 1) == 1
+ // a stale remote row (older than local) never wins
+ let settled: u64 = x_sync_saved(900, 700, taken)
+ assert x_sync_pull(1, 700, settled) == 2
+ assert x_sync_pull(1, 900, settled) == 3
+ assert x_sync_pull(1, 950, settled) == 1
+}
+

@@ -44,6 +44,31 @@ pub fn replay(s: Sync, mut c: Core) -> u64 {
     n
 }
 pub fn clear_pending(mut s: Sync) { s.pending = [] }
+/// A local edit made before the first successful read must be queued for replay.
+pub fn queues_edit(s: Sync) -> bool {
+ !s.ready
+}
+
+/// Pending edits are replayed once the first successful read has settled the sync.
+pub fn replay_due(s: Sync, pending: u64) -> bool {
+ let due: bool = false
+ if s.ready { if pending > 0 { due = true } }
+ due
+}
+
+/// Pack the sync state for the wasm edge: ready (bit 0), want_push (bit 1), local stamp (bits 2..42).
+pub fn pack_sync(s: Sync) -> u64 {
+ let v: u64 = s.local << 2
+ if s.ready { v |= 1 }
+ if s.want_push { v |= 2 }
+ v
+}
+
+/// Unpack a sync state word (cloud and pending are tracked by the host).
+pub fn unpack_sync(v: u64) -> Sync {
+ Sync { cloud: 0, local: v >> 2, ready: (v & 1) == 1, want_push: (v & 2) == 2, pending: [] }
+}
+
 test "a save stamps monotonically and owes a push" {
     let s: Sync = Sync.new(0)
     assert !s.ready
