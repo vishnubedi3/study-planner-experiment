@@ -1,3 +1,4 @@
+# pull-request trigger validation (temporary)
 name: Browser regression
 
 on:
