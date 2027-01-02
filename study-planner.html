@@ -603,11 +603,6 @@
     return maskCache;
   }
 
-  function todayIdx(){
-    for (let i = 0; i < days.length; i++) if (days[i].iso >= todayISO) return i;
-    return days.length;
-  }
-
   const SUBJ_CODE = { all: 0, en: 1, sst: 2, ict: 3, gr: 4, sci: 5, rv: 6 };
 
   function queryCodes(q){
@@ -629,6 +624,22 @@
         todayBody.innerHTML = '<div class="today-card" role="alert"><div><p class="kicker">Blood core</p><h1 class="today-date">Could not load the planner core</h1>' +
           '<p class="today-sub">planner_core.wasm did not load. Your ticks are safe — reload the page to try again.</p></div></div>';
       });
+  }
+
+  function checkPlan(){
+    const dc = days.map(function(d){ return d.tasks.length; });
+    const st = [0, 0, 0, 0, 0, 0, 0];
+    tasks.forEach(function(t){ const k = SUBJ_CODE[t.subj] || 0; st[k] = (st[k] || 0) + 1; });
+    if (!CORE.planCheck(dc, st)) { console.warn('Plan mismatch: day or subject totals differ from the Blood data model'); return; }
+    if (!CORE.taskValid(tasks.length - 1) || CORE.taskValid(tasks.length)) { console.warn('Plan mismatch: task count differs from the Blood data model'); return; }
+    let i = 0, ok = true;
+    days.forEach(function(d, di){
+      d.tasks.forEach(function(t){
+        if (ok && (CORE.taskDay(i) !== di || CORE.taskSubj(i) !== (SUBJ_CODE[t.subj] || 0))) ok = false;
+        i++;
+      });
+    });
+    if (!ok) console.warn('Plan mismatch: a task day or subject differs from the Blood data model');
   }
 
   function dayStat(d){
@@ -937,10 +948,10 @@
     });
     heatSub.textContent = fullDays + ' of ' + days.length + ' days complete';
 
-    const streak = CORE.getStreak(todayIdx(), masks);
+    const streak = CORE.getStreak(CORE.getTodayIndex(todayYmd()), masks);
 
     const delta = doneN - dueN;
-    const pace = CORE.getPace(todayIdx(), masks) / 10;
+    const pace = CORE.getPace(CORE.getTodayIndex(todayYmd()), masks) / 10;
     const deltaTxt = delta === 0 ? '0' : (delta > 0 ? '+' + delta : '−' + Math.abs(delta));
     const deltaLbl = delta === 0 ? 'on schedule' : (delta > 0 ? 'tasks ahead of plan' : 'tasks behind plan');
     const deltaCls = delta > 0 ? ' good' : (delta < 0 ? ' warn' : '');
