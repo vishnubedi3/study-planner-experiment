@@ -19,7 +19,7 @@
 // `masks` is an array of BigInt (or number) per day: bit k of masks[d] is task k of day d.
 // Use masksFromDone(dayCounts, isDone) to build it from the page's ticked ids.
 
-const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done', 'route_resolve', 'route_valid', 'route_default', 'palette_count', 'palette_item', 'palette_next', 'palette_prev', 'palette_clamp', 'action_len', 'action_code', 'sync_init', 'sync_stamp', 'sync_saved', 'sync_pull', 'sync_take_remote', 'sync_take_empty', 'sync_queue', 'sync_replay_due', 'sync_state_local', 'sync_state_ready', 'sync_state_push', 'sync_clear_push', 'plan_days', 'plan_tasks', 'task_day', 'task_subj', 'task_valid', 'plan_check'];
+const REQUIRED = ['day_tasks', 'day_done', 'day_bp', 'done_total', 'streak', 'pace_x10', 'subj_total', 'subj_done', 'today_index', 'overdue_tasks', 'overdue_days', 'first_pending_day', 'day_complete', 'task_matches', 'task_visible', 'day_shown', 'toast_show', 'toast_age', 'toast_dismiss', 'toast_undo_task', 'toast_undo_to', 'toast_visible', 'toast_task', 'toast_day_done', 'route_resolve', 'route_valid', 'route_default', 'palette_count', 'palette_item', 'palette_next', 'palette_prev', 'palette_clamp', 'action_len', 'action_code', 'sync_init', 'sync_stamp', 'sync_saved', 'sync_pull', 'sync_take_remote', 'sync_take_empty', 'sync_take_local', 'sync_queue', 'sync_replay_due', 'sync_state_local', 'sync_state_ready', 'sync_state_push', 'sync_clear_push', 'plan_days', 'plan_tasks', 'task_day', 'task_subj', 'task_valid', 'plan_check'];
 
 export async function loadCore(url = 'planner_core.wasm') {
   const res = await fetch(url, { cache: 'no-store' });
@@ -176,6 +176,10 @@ export class PlannerCore {
 
   syncTakeEmpty(now, cloud, state) {
     return Number(this.e.sync_take_empty(BigInt(now), BigInt(cloud), BigInt(state)));
+  }
+
+  syncTakeLocal(remote, state) {
+    return Number(this.e.sync_take_local(BigInt(remote), BigInt(state)));
   }
 
   syncQueue(ready) { return Number(this.e.sync_queue(ready ? 1n : 0n)) === 1; }

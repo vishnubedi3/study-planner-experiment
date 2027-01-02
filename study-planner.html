@@ -579,6 +579,8 @@
           syncState = CORE.syncTakeRemote(rStamp);
           setLocalStamp(rStamp);
           render();
+        } else {
+          syncState = CORE.syncTakeLocal(rStamp, syncState);   // a successful read with local newer or equal: settled, local kept
         }
         if (CORE.syncReplayDue(CORE.syncReady(syncState), pendingEdits.size)) {
           pendingEdits.forEach(function(on, id){ if (on) done.add(id); else done.delete(id); });
