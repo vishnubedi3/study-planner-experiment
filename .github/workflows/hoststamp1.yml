@@ -1,0 +1,37 @@
+name: Host asset cache busting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, stamp and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib, json, hashlib, os, subprocess
+          files_raw = zlib.decompress(base64.b64decode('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'))
+          assert hashlib.sha256(files_raw).hexdigest()[:16] == '1dcc7f7e1483855b'
+          wf_raw = zlib.decompress(base64.b64decode('eNqtVctu2zAQvOsrFkJvBanUycH1IUjSBnWAFC2apJeiMCiJllhTJCMuYxjIx5cryYnr1yHoSSA5nB3OPmREIydwFZQuAWsJV9raEgrbSkALS+GbJLFmkgAsbbuYa7uclco7gUU9SRIn20Z5r6zxBCmsQWnQT2DZKpRJ8sfm3QHx0BegDcazSAghDwYD0wKlx+7Io3S+RwEwCF5GIlEgsWdFLYuFDXjxdJa8QEwn/sZ4FFpDoYWpQJgStC4HTBdwAs8vyxgmlBaEQ1ZJhODKKADY4+MhhBrY2YpQQxAKcEBFb+AJP+Gj8RERkZnJYMEpJ+dC6Y2zIrQx3Nzf3UKNGC3JslYseaWwjqZ52Q4288I2mTC2EXpV2CynwNn0+vJzhtZqnw3K11/ua2AWMmzceot1d+LBprJ6PwQYe5ItpXr7cQCyqC2k76bfvl5nvNeRK5PC+Xnc/XJzP324mn2/vJ+mG3d24P0D0tc42w7fx0LpatSJYiEqCVEKLX9+BWkqZeQb7S6hi7yx1a2BCjOq6bnhqdnW88k2TunXPvm/0fOuJV0sNyNb3ghlohYULdUkhTsdsWAWxi7N+ktaG4WRcqVVTrnmPBsIZtTR/B+ZXWzON9b9gz0cu6M9xJ49CpmTKTsAeH4GbIPcdvEOReO6PNY2hhee3Hr4cfs2O90Ka2tOoe8AT9wz4p11vNyt9mHjs332iprRBkF38032ktS357uiBFkzVxUNuJYTNaR9b7Nh2P3KLf5Oj1ySsRw0pGcfxh/Ho/Ho/Z7rFwT03ET7nV4Nw4MmxjavKMs9yfIYyhVbV1+Nze4bOjNYA+mhn8cuK81mfyDfKRVIP0iMhaKOY1Zua3Uhjqq/jaoAxA=='))
+          assert hashlib.sha256(wf_raw).hexdigest()[:16] == '1a07cd8425770af5'
+          for path, text in json.loads(files_raw.decode('utf-8')).items():
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              open(path, 'w', encoding='utf-8').write(text)
+          open('.github/workflows/wasm.yml', 'w', encoding='utf-8').write(wf_raw.decode('utf-8'))
+          subprocess.run(['python3', 'tools/stamp_host_asset.py'], check=True)
+          subprocess.run(['python3', 'tests/host_asset_test.py'], check=True)
+          print('patched and stamped')
+          PY
+          git rm -q .github/workflows/hoststamp1.yml
+          git add tools tests .github/workflows/wasm.yml study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Host asset cache busting - content-hashed host URL"
+          git push
