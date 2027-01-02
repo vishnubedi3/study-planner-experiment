@@ -40,7 +40,8 @@ def connect():
 
 page = connect()
 print('CHROME_TARGET', page.get('title'), page.get('url'), flush=True)
-ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60)
+# Chrome rejects a DevTools websocket that carries an Origin header
+ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
 counter = 0
 
 
@@ -58,7 +59,6 @@ def ev(expr):
             return res.get('value')
 
 
-# the page must be the deployed planner and the WASM app must have rendered
 ready = False
 for _ in range(30):
     state = ev("""JSON.stringify({ url: location.href, title: document.title,
@@ -78,13 +78,11 @@ print('UA', ev('navigator.userAgent'), flush=True)
 print('TITLE', ev('document.title'), flush=True)
 print('TODAY', ev("document.querySelector('.today-date') && document.querySelector('.today-date').textContent"), flush=True)
 
-# A. navigation between the three views
 check('view navigation Today -> Plan -> Stats -> Today', ev("""(() => {
   const show = k => { document.querySelector('.tab[data-view="' + k + '"]').click(); return !document.getElementById('view-' + k).hidden; };
   return show('plan') && show('stats') && show('today');
 })()"""))
 
-# B. expanded-day defect: open a non-today day, tick, tick again, undo
 step1 = ev("""(() => {
   document.querySelector('.tab[data-view="plan"]').click();
   const days = [...document.querySelectorAll('#planBody .day')];
@@ -116,7 +114,6 @@ step3 = ev("""(() => {
 })()""")
 check('toast undo reverses the tick and keeps the day open', '"open":"true"' in str(step3) and '"checked":1' in str(step3), step3)
 
-# C. search control
 search = ev("""(() => {
   const s = document.getElementById('search');
   s.value = 'chapter';
@@ -128,7 +125,6 @@ search = ev("""(() => {
 })()""")
 check('search filters the plan list', isinstance(search, int) and search > 0, 'visible rows: %s' % search)
 
-# D. persistence across a reload
 before = ev("JSON.parse(localStorage.getItem('study-atlas-exp-v3') || '[]').length")
 ev("location.reload()")
 time.sleep(6)
