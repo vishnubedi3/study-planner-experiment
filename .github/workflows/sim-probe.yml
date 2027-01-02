@@ -38,8 +38,8 @@ jobs:
             adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
             adb shell am set-debug-app --persistent com.android.chrome || true
             adb shell pm clear com.android.chrome || true
-            adb shell am start -a android.intent.action.VIEW -d "https://vishnubedi3.github.io/study-planner-experiment/study-planner.html?sim=android"
-            sleep 30
+            adb shell am start -a android.intent.action.VIEW -d "about:blank"
+            sleep 25
             adb forward tcp:9222 localabstract:chrome_devtools_remote
             python3 -m pip install --quiet websocket-client
             python3 tools/android_cdp_probe.py
@@ -69,14 +69,18 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("iPhone")) | select(.isAvailable)] | .[0].udid')
           echo "SIM_UDID=$UDID"
           xcrun simctl list devices | grep "$UDID" || true
+          echo "127.0.0.1 ziikdvwbncdcxmwlmsqd.supabase.co" | sudo tee -a /etc/hosts
+          dscacheutil -flushcache || true
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           sudo safaridriver --enable
           safaridriver -p 4444 > safaridriver.log 2>&1 &
           sleep 5
-          python3 -m pip install --quiet selenium
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet selenium
+          .venv/bin/python -c "import selenium; print('SELENIUM', selenium.__version__)"
           FAILED=0
-          if ! python3 tools/ios_safari_probe.py "$UDID"; then FAILED=1; fi
+          if ! .venv/bin/python tools/ios_safari_probe.py "$UDID"; then FAILED=1; fi
           ls -l *.png || true
           xcrun simctl shutdown "$UDID" || true
           exit $FAILED
