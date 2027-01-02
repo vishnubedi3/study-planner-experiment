@@ -1,0 +1,37 @@
+name: Phase I - page today index and plan check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch, verify and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib, json, hashlib
+          q = 'study-planner.html'
+          s = open(q, encoding='utf-8').read()
+          raw = zlib.decompress(base64.b64decode('eNqVVE1v2zAM/StsDq2EeF5ynZcdmuawXVIs24DBMQbNkhstthRYDNai7X8f5Q/VybK2MwzYksjHx8dnp+kIoNibHLU1gFaKu4/ylvH7tQG6ClsDKxWChhlMEnq8BwpxcanMDW5oYzzmoAtgfjfVWaydhQ+zDmm15FAr3NcGdNIidsshiD94XJu1GUUwGmUReE4AuTUOwWGtxJaqz5efF/GNwlWzwZ6oRlAJt3U88ekvJ/bLLw2Akeq2xfpeScYHYEc8diJXA7BrWp7gAG9hOjkicirzdSQ6tI5JmBLFrVAgk/y+rRRO8o3Kt9elMGGALQWZE4FG8krsWB/uAcI8YvQlw1wfeTIEoHsG6SSC4zvrwtpssstC5JunCkgVWgQ/idXXy08/5surRYqx2//8lcHDg3eVw3Sb0TlrX/wmhzFMBzS8xc4a1XbU3tz3yWQeUSrn0NawpYp/i9qwC68AVNpVAvPNO984kI99RZUjWRNF6UDqolA1FLWtADcKLktrJcWigMpKVV7wpBMn8e48JOHb/SZKLdlQNngDU+7pPxPzMl0fTRF7gx1H918kw9cagfWiY71XnYiNA/6akYyoTu8XCE44Ncs+ppWC4M/PgYVmr8Qd0xzOZuQ1fSDDiqTvj9hpF3ASpuFb0HB6wk2l8Tisgh0OfWG3/HlJRSvqkRFeo274N/3j+8uyP1qXqgk='))
+          assert hashlib.sha256(raw).hexdigest()[:16] == 'aee9aa6c131aabef', 'payload sha'
+          P = json.loads(raw.decode('utf-8'))
+          for o, n in P:
+              assert s.count(o) == 1, o[:40]
+              s = s.replace(o, n)
+          assert hashlib.sha256(s.encode('utf-8')).hexdigest() == 'ed457202e533a8b0b00026db31f9d83a5fbcc9cacd11f92bf79487551801aafe', 'page sha'
+          open(q, 'w', encoding='utf-8').write(s)
+          print('patched study-planner.html')
+          PY
+          git rm -q .github/workflows/phasei6.yml
+          git add study-planner.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Phase I - page today index and plan check"
+          git push
