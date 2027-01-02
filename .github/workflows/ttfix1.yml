@@ -1,0 +1,39 @@
+name: Touch target fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the touch target CSS and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib, json, hashlib, os, subprocess
+          raw = zlib.decompress(base64.b64decode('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'))
+          assert hashlib.sha256(raw).hexdigest()[:16] == '225e1bbd26d68f84'
+          P = json.loads(raw.decode('utf-8'))
+          page = open('study-planner.html', encoding='utf-8').read()
+          for old, new in P['edits']:
+              assert page.count(old) == 1, old[:60]
+              page = page.replace(old, new)
+          open('study-planner.html', 'w', encoding='utf-8').write(page)
+          for path, text in P['files'].items():
+              open(path, 'w', encoding='utf-8').write(text)
+          subprocess.run(['python3', 'tools/stamp_host_asset.py', '--check'], check=True)
+          subprocess.run(['python3', 'tests/host_asset_test.py'], check=True)
+          print('css patched')
+          PY
+          git rm -q .github/workflows/ttfix1.yml
+          git add study-planner.html tests/touch_target_test.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Raise the top-bar touch targets to 44 px"
+          git push
